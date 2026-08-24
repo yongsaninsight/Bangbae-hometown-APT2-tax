@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="format-detection" content="telephone=no">
+<title>방배현대홈타운2차아파트 전용 보유세 계산기</title>
+<meta name="description" content="방배현대홈타운2차아파트 384세대 전용 보유세(재산세+종합부동산세) 계산기.">
+<style>
+/* ============================================================
+   토큰 — 블루 포인트 + 웜 뉴트럴, 모바일 앱 스타일
+   ============================================================ */
+:root {
+  --blue:       #0066FF;
+  --blue-d:     #0054D1;
+  --blue-dd:    #00429E;
+  --blue-weak:  #EAF2FE;
+  --blue-line:  #C9DEFE;
+
+  --fg:         #171719;
+  --fg-2:       #4E5968;
+  --fg-3:       #5B6472;   /* 연한 파랑·회색 면 위에서도 4.5:1 확보 (#6B7684는 4.09:1) */
+
+  --page:       #EAEBEC;
+  --card:       #FFFFFF;
+  --surface:    #F7F7F8;
+
+  --fill:       rgba(112,115,124,.05);
+  --line:       rgba(112,115,124,.16);
+  --line-2:     rgba(112,115,124,.22);
+
+  --red:        #D32B22;
+  --red-weak:   #FFF0EF;
+
+  --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-pill: 9999px;
+  --bar-h: 76px;
+  --font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+          "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--page); color: var(--fg);
+  font-family: var(--font); font-size: 15px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased; letter-spacing: -.01em;
+}
+h1,h2,h3 { margin: 0; line-height: 1.35; font-weight: 700; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+fieldset + fieldset { margin-top: 22px; }
+legend { padding: 0; display: block; inline-size: 100%; }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+/* 앱 셸 ------------------------------------------------------ */
+.app {
+  max-width: 480px; margin: 0 auto; min-height: 100dvh;
+  background: var(--card); position: relative;
+  display: flex; flex-direction: column;
+}
+@media (min-width: 481px) { .app { box-shadow: 0 0 0 1px var(--line); } }
+
+/* 상단바 */
+.appbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--card);
+  padding-top: env(safe-area-inset-top);
+}
+.appbar-in {
+  height: 54px; display: grid; grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+.appbar h1 { font-size: 16px; font-weight: 600; text-align: center; }
+.iconbtn {
+  inline-size: 44px; block-size: 44px; display: grid; place-items: center;
+  background: none; border: 0; cursor: pointer; color: var(--fg);
+  border-radius: var(--r-pill);
+}
+.iconbtn:hover { background: var(--fill); }
+.iconbtn:focus-visible { outline: 3px solid var(--blue); outline-offset: -2px; }
+.iconbtn[hidden] { visibility: hidden; display: grid; }
+
+.progress { height: 3px; background: var(--fill); }
+.progress i { display: block; height: 100%; background: var(--blue); transition: width .3s ease; }
+
+/* 화면 */
+.screens { flex: 1; }
+.screen { display: none; padding: 0 20px calc(var(--bar-h) + 20px); }
+.screen.on { display: block; animation: slideFwd .28s cubic-bezier(.2,0,0,1) both; }
+.screen.on.back { animation-name: slideBack; }
+@keyframes slideFwd { from { opacity: 0; transform: translateX(16px); } }
+@keyframes slideBack { from { opacity: 0; transform: translateX(-16px); } }
+
+/* 하단 고정 버튼 */
+.bottombar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 30;
+  max-width: 480px; margin: 0 auto;
+  padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255,255,255,0), #fff 28%);
+}
+.btn {
+  inline-size: 100%; min-block-size: 52px; border: 0; cursor: pointer;
+  border-radius: var(--r); font-size: 16px; font-weight: 700;
+  background: var(--blue); color: #fff;
+  transition: background .15s ease;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:hover { background: var(--blue-d); }
+.btn:active { background: var(--blue-dd); }
+.btn:disabled { background: var(--line-2); color: #fff; cursor: not-allowed; }
+.btn.ghost { background: var(--fill); color: var(--fg); }
+.btn.ghost:hover { background: var(--line); }
+.btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.btnrow { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+
+.lead { font-size: 22px; font-weight: 700; letter-spacing: -.03em; margin: 8px 0 4px; line-height: 1.35; }
+.lead-sub { font-size: 14px; color: var(--fg-3); margin-bottom: 20px; }
+.sect { font-size: 13px; font-weight: 600; color: var(--fg-3); margin: 0 0 10px; }
+p.sect { margin: 24px 0 10px; }
+
+.select-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 16px;
+}
+.select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.select-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.select-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.select-input:hover:not(:disabled) {
+  border-color: var(--line-2);
+}
+.select-input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-weak);
+}
+.select-input:disabled {
+  background: var(--fill);
+  color: var(--fg-3);
+  cursor: not-allowed;
+  opacity: .7;
+}
+.select-arrow {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: var(--fg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.unit-preview-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  margin-top: 14px;
+}
+
+/* 선택 요약 배너 */
+.picked {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--blue-weak); border-radius: var(--r);
+  padding: 12px 14px; margin-bottom: 16px;
+}
+.picked .txt { flex: 1; min-width: 0; }
+.picked .t { font-size: 14px; font-weight: 700; }
+.picked .s { font-size: 12.5px; color: var(--fg-2); margin-top: 1px; }
+.picked button {
+  background: var(--card); border: 0; border-radius: var(--r-pill);
+  padding: 7px 13px; font-size: 12.5px; font-weight: 700; color: var(--blue);
+  cursor: pointer; min-block-size: 34px;
+}
+.picked button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* 조건 세그먼트 */
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg button {
+  min-block-size: 48px; padding: 6px 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--card);
+  font-size: 14px; font-weight: 600; color: var(--fg-2); letter-spacing: -.03em;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+.seg button:hover:not([disabled]):not([aria-pressed="true"]) { background: var(--fill); }
+.seg button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.seg button[disabled] { opacity: .4; cursor: not-allowed; background: var(--fill); }
+.seg button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.hint { font-size: 12.5px; color: var(--fg-3); margin-top: 8px; line-height: 1.55; }
+
+/* 결과 */
+.hero { padding: 4px 0 20px; }
+.hero .k { font-size: 13px; color: var(--fg-3); font-weight: 600; }
+.hero .v { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1.15; margin-top: 4px; }
+.hero .v small { font-size: 22px; font-weight: 700; margin-left: 1px; }
+.hero .e { font-size: 13px; color: var(--fg-3); margin-top: 3px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 12px;
+  padding: 6px 11px; border-radius: var(--r-pill);
+  font-size: 13px; font-weight: 700;
+}
+.badge.up { background: var(--red-weak); color: var(--red); }
+.badge.down { background: var(--blue-weak); color: var(--blue-d); }
+
+.panel { background: var(--surface); border-radius: var(--r-lg); padding: 16px; }
+.panel + .panel { margin-top: 8px; }
+.kv { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.kv + .kv { margin-top: 12px; }
+.kv .k { font-size: 14px; color: var(--fg-2); font-weight: 500; }
+.kv .v { font-size: 17px; font-weight: 700; }
+.kv .v.none { font-size: 13px; font-weight: 600; color: var(--fg-3); }
+.kv .sub { font-size: 11.5px; color: var(--fg-3); font-weight: 500; }
+
+.note {
+  margin-top: 10px; padding: 12px 14px; background: var(--blue-weak);
+  border-radius: var(--r); font-size: 12.5px; color: var(--blue-dd); line-height: 1.6;
+}
+
+.forehead {
+  background: var(--fg); color: #fff; border-radius: var(--r-lg);
+  padding: 18px; margin-top: 10px; margin-bottom: 8px;
+}
+.forehead .k { font-size: 13px; color: rgba(255,255,255,.72); font-weight: 600; }
+.forehead .v { font-size: 30px; font-weight: 700; letter-spacing: -.035em; margin-top: 3px; }
+.forehead .x {
+  display: inline-block; margin-top: 12px; padding: 5px 11px;
+  background: rgba(255,255,255,.16); border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 700;
+}
+.fore { display: flex; flex-direction: column; }
+.fore .r {
+  display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px;
+  min-block-size: 58px; padding: 10px 12px; cursor: pointer; text-align: left;
+  background: none; border: 0; border-radius: var(--r); font: inherit;
+}
+.fore .r:hover { background: var(--fill); }
+.fore .r:focus-visible { outline: 3px solid var(--blue); outline-offset: -2px; }
+.fore .r[aria-pressed="true"] { background: var(--blue-weak); }
+.fore .r .y { font-size: 13px; font-weight: 700; color: var(--fg-3); }
+.fore .r .amt { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.fore .r .up { font-size: 12.5px; font-weight: 700; color: var(--red); text-align: right; }
+.fore .r .up b { display: block; font-size: 11px; font-weight: 700; color: var(--fg-3); }
+
+/* 차트 */
+.chart { inline-size: 100%; block-size: auto; display: block; overflow: visible; margin-top: 12px; }
+.bar { cursor: pointer; }
+.bar rect.fill { transition: opacity .15s ease; }
+.bar:hover rect.fill { opacity: .85; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--fg-3); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { inline-size: 11px; block-size: 11px; border-radius: 3px; flex: none; }
+
+/* 표 */
+.tablewrap { overflow-x: auto; margin-top: 6px; }
+table { border-collapse: collapse; inline-size: 100%; font-size: 13px; }
+th, td { padding: 9px 8px; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--fg-3); font-weight: 600; border-bottom: 1px solid var(--line-2); }
+tbody tr + tr th, tbody tr + tr td { border-top: 1px solid var(--line); }
+tbody tr.est th, tbody tr.est td { color: var(--fg-3); }
+tbody tr.on th, tbody tr.on td { background: var(--blue-weak); font-weight: 700; color: var(--fg); }
+
+/* 접기 */
+details { margin-top: 10px; }
+summary {
+  cursor: pointer; list-style: none; padding: 12px 0;
+  font-size: 13.5px; font-weight: 700; color: var(--blue);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "˅"; font-weight: 700; }
+details[open] summary::after { content: "˄"; }
+.calc { font-size: 13px; padding: 4px 0 8px; }
+.calc h3 { font-size: 11.5px; color: var(--fg-3); margin: 16px 0 8px; font-weight: 700; }
+.calc h3:first-child { margin-top: 0; }
+.calc dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; margin: 0; }
+.calc dt { color: var(--fg-3); }
+.calc dd { margin: 0; text-align: right; font-weight: 600; }
+.calc .sum { border-top: 1px solid var(--line-2); padding-top: 8px; font-weight: 700; color: var(--fg); }
+.calc .minus dd { color: var(--red); }
+.tag {
+  display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill);
+  background: var(--fill); color: var(--fg-3); margin-left: 5px; font-weight: 700;
+}
+
+/* 문의 */
+.contact { margin-top: 24px; background: var(--fg); border-radius: var(--r-lg); padding: 22px 18px; text-align: center; }
+.contact p.l { font-size: 15px; font-weight: 600; color: #fff; line-height: 1.6; }
+.cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-block-size: 56px; margin-top: 16px; padding: 0 16px;
+  background: var(--blue); color: #fff; text-decoration: none;
+  border-radius: var(--r); font-size: 18px; font-weight: 700;
+}
+.cta:hover { background: var(--blue-d); }
+.cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* 주의 */
+.notes { margin-top: 24px; font-size: 11.5px; color: var(--fg-3); }
+.notes h2 { font-size: 12px; color: var(--fg-2); margin-bottom: 8px; }
+.notes ul { margin: 0; padding-left: 15px; }
+.notes li { margin-bottom: 5px; line-height: 1.6; }
+.notes strong { color: var(--fg-2); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="appbar">
+    <div class="appbar-in">
+      <button class="iconbtn" id="back" type="button" aria-label="이전 단계로" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 id="apptitle">세대 선택</h1>
+      <span></span>
+    </div>
+    <div class="progress"><i id="bar" style="width:33%"></i></div>
+  </header>
+
+  <main class="screens">
+    <section class="screen on" id="s-unit" aria-labelledby="apptitle">
+      <p class="lead">방배현대홈타운2차아파트<br>내 집을 선택해 주세요</p>
+      <p class="lead-sub" id="unit-sub">동과 호수를 선택해 주세요.</p>
+      <div id="unit-body"></div>
+    </section>
+
+    <section class="screen" id="s-cond">
+      <div class="picked" id="picked"></div>
+      <fieldset><legend class="sect">소유자 나이</legend><div class="seg" id="seg-age"></div></fieldset>
+      <fieldset><legend class="sect">보유 기간</legend><div class="seg" id="seg-hold"></div></fieldset>
+      <fieldset><legend class="sect">거주중 이신가요?</legend><div class="seg two" id="seg-live"></div></fieldset>
+      <fieldset id="field-reside"><legend class="sect">거주 기간</legend><div class="seg" id="seg-reside"></div></fieldset>
+      <p class="hint" id="cond-hint" aria-live="polite"></p>
+    </section>
+
+    <!-- 3. 결과 -->
+    <section class="screen" id="s-result">
+      <div id="result" aria-live="polite"></div>
+      <p class="sect">앞으로 얼마나 오르나</p>
+      <div id="forecast"></div>
+      <div id="trend"></div>
+
+      <section class="contact">
+        <p class="l">추가 문의사항이나 자세한 상담은<br>아래로 문의주세요.</p>
+        <a class="cta" href="tel:010-8697-9681">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg><span>궁금한 거 바로 물어보기</span>
+        </a>
+      </section>
+
+      <section class="notes">
+        <h2>유의사항</h2>
+        <ul id="notelist"></ul>
+      </section>
+    </section>
+  </main>
+
+  <div class="bottombar" id="bottombar"></div>
+</div>
+
+<script>
+"use strict";
+
+/* === APT_DATA:BEGIN (auto-generated) === */
+    const APT_DATA = {"apt":"방배현대홈타운2차아파트","updated":"2026-08-24 15:58:42","years":[2025,2026],"dongs":["201","202","203","204","205","206"],"areas":[59.86,84.94,114.74,147.26],"unit":1000000,"rows":[[0,101,1,3,1628,1829],[0,102,1,3,1628,1829],[0,103,1,0,944,1158],[0,104,1,0,944,1158],[0,201,2,3,1680,1887],[0,202,2,3,1680,1887],[0,203,2,0,992,1202],[0,204,2,0,992,1202],[0,301,3,3,1680,1887],[0,302,3,3,1680,1887],[0,303,3,0,992,1202],[0,304,3,0,992,1202],[0,401,4,3,1743,1959],[0,402,4,3,1743,1959],[0,403,4,0,1029,1246],[0,404,4,0,1029,1246],[0,501,5,3,1743,1959],[0,502,5,3,1743,1959],[0,503,5,0,1029,1246],[0,504,5,0,1029,1246],[0,601,6,3,1743,1959],[0,602,6,3,1743,1959],[0,603,6,0,1029,1246],[0,604,6,0,1029,1246],[0,701,7,3,1784,2005],[0,702,7,3,1784,2005],[0,703,7,0,1054,1277],[0,704,7,0,1054,1277],[0,801,8,3,1784,2005],[0,802,8,3,1784,2005],[0,803,8,0,1054,1277],[0,804,8,0,1054,1277],[0,901,9,3,1824,2050],[0,902,9,3,1824,2050],[0,903,9,0,1077,1305],[0,904,9,0,1077,1305],[0,1001,10,3,1824,2050],[0,1002,10,3,1824,2050],[0,1003,10,0,1077,1305],[0,1004,10,0,1077,1305],[0,1101,11,3,1858,2088],[0,1102,11,3,1858,2088],[0,1103,11,0,1097,1329],[0,1104,11,0,1097,1329],[0,1201,12,3,1858,2088],[0,1202,12,3,1858,2088],[0,1203,12,0,1097,1329],[0,1204,12,0,1097,1329],[0,1301,13,3,1858,2088],[0,1302,13,3,1858,2088],[0,1303,13,0,1097,1329],[0,1304,13,0,1097,1329],[0,1401,14,3,1858,2088],[0,1402,14,3,1858,2088],[0,1403,14,0,1097,1329],[0,1404,14,0,1077,1305],[0,1501,15,3,1858,2088],[0,1502,15,3,1858,2088],[0,1503,15,0,1097,1329],[0,1504,15,0,1054,1277],[0,1601,16,3,1858,2088],[0,1602,16,3,1858,2088],[0,1603,16,0,1097,1329],[0,1701,17,3,1858,2088],[0,1702,17,3,1858,2088],[0,1703,17,0,1077,1305],[0,1801,18,3,1858,2088],[0,1802,18,3,1858,2088],[0,1803,18,0,1054,1277],[0,1901,19,3,1824,2050],[0,1902,19,3,1824,2050],[0,2001,20,3,1784,2005],[0,2002,20,3,1784,2005],[1,301,3,2,1485,1624],[1,302,3,2,1485,1624],[1,401,4,2,1545,1737],[1,402,4,2,1545,1737],[1,501,5,2,1545,1737],[1,502,5,2,1545,1737],[1,601,6,2,1545,1737],[1,602,6,2,1545,1737],[1,701,7,2,1584,1781],[1,702,7,2,1584,1781],[1,801,8,2,1584,1781],[1,802,8,2,1584,1781],[1,901,9,2,1622,1823],[1,902,9,2,1622,1823],[1,1001,10,2,1622,1823],[1,1002,10,2,1622,1823],[1,1101,11,2,1653,1859],[1,1102,11,2,1653,1859],[1,1201,12,2,1653,1859],[1,1202,12,2,1653,1859],[1,1301,13,2,1653,1859],[1,1302,13,2,1653,1859],[1,1401,14,2,1653,1859],[1,1402,14,2,1653,1859],[1,1501,15,2,1653,1859],[1,1502,15,2,1653,1859],[1,1601,16,2,1653,1859],[1,1602,16,2,1653,1859],[1,1701,17,2,1653,1859],[1,1702,17,2,1653,1859],[1,1801,18,2,1653,1859],[1,1802,18,2,1653,1859],[1,1901,19,2,1622,1823],[1,1902,19,2,1622,1823],[1,2001,20,2,1584,1781],[1,2002,20,2,1584,1781],[2,101,1,3,1628,1829],[2,102,1,3,1628,1829],[2,201,2,3,1680,1887],[2,202,2,3,1680,1887],[2,301,3,3,1680,1887],[2,302,3,3,1680,1887],[2,401,4,3,1743,1959],[2,402,4,3,1743,1959],[2,501,5,3,1743,1959],[2,502,5,3,1743,1959],[2,601,6,3,1743,1959],[2,602,6,3,1743,1959],[2,701,7,3,1784,2005],[2,702,7,3,1784,2005],[2,801,8,3,1784,2005],[2,802,8,3,1784,2005],[2,901,9,3,1824,2050],[2,902,9,3,1824,2050],[2,1001,10,3,1824,2050],[2,1002,10,3,1824,2050],[2,1101,11,3,1858,2088],[2,1102,11,3,1858,2088],[2,1201,12,3,1858,2088],[2,1202,12,3,1858,2088],[2,1301,13,3,1858,2088],[2,1302,13,3,1858,2088],[2,1401,14,3,1858,2088],[2,1402,14,3,1858,2088],[2,1501,15,3,1858,2088],[2,1502,15,3,1858,2088],[2,1601,16,3,1858,2088],[2,1602,16,3,1858,2088],[2,1701,17,3,1824,2050],[2,1702,17,3,1824,2050],[2,1801,18,3,1784,2005],[2,1802,18,3,1784,2005],[3,101,1,3,1628,1829],[3,102,1,3,1628,1829],[3,103,1,2,1481,1624],[3,104,1,2,1481,1624],[3,201,2,3,1680,1887],[3,202,2,3,1680,1887],[3,203,2,2,1533,1724],[3,204,2,2,1533,1724],[3,301,3,3,1680,1887],[3,302,3,3,1680,1887],[3,303,3,2,1533,1724],[3,304,3,2,1533,1724],[3,401,4,3,1743,1959],[3,402,4,3,1743,1959],[3,403,4,2,1595,1793],[3,404,4,2,1595,1793],[3,501,5,3,1743,1959],[3,502,5,3,1743,1959],[3,503,5,2,1595,1793],[3,504,5,2,1595,1793],[3,601,6,3,1743,1959],[3,602,6,3,1743,1959],[3,603,6,2,1595,1793],[3,604,6,2,1595,1793],[3,701,7,3,1784,2005],[3,702,7,3,1784,2005],[3,703,7,2,1634,1837],[3,704,7,2,1634,1837],[3,801,8,3,1784,2005],[3,802,8,3,1784,2005],[3,803,8,2,1634,1837],[3,804,8,2,1634,1837],[3,901,9,3,1824,2050],[3,902,9,3,1824,2050],[3,903,9,2,1673,1881],[3,904,9,2,1673,1881],[3,1001,10,3,1824,2050],[3,1002,10,3,1824,2050],[3,1003,10,2,1673,1881],[3,1004,10,2,1673,1881],[3,1101,11,3,1858,2088],[3,1102,11,3,1858,2088],[3,1103,11,2,1707,1919],[3,1104,11,2,1707,1919],[3,1201,12,3,1858,2088],[3,1202,12,3,1858,2088],[3,1203,12,2,1707,1919],[3,1204,12,2,1707,1919],[3,1301,13,3,1858,2088],[3,1302,13,3,1858,2088],[3,1303,13,2,1707,1919],[3,1304,13,2,1707,1919],[3,1401,14,3,1858,2088],[3,1402,14,3,1858,2088],[3,1403,14,2,1707,1919],[3,1404,14,2,1707,1919],[3,1501,15,3,1858,2088],[3,1502,15,3,1858,2088],[3,1503,15,2,1707,1919],[3,1504,15,2,1673,1881],[3,1601,16,3,1858,2088],[3,1602,16,3,1858,2088],[3,1603,16,2,1673,1881],[3,1604,16,2,1634,1837],[3,1701,17,3,1824,2050],[3,1702,17,3,1824,2050],[3,1703,17,2,1634,1837],[3,1801,18,3,1784,2005],[3,1802,18,3,1784,2005],[4,101,1,1,1238,1465],[4,104,1,1,1238,1465],[4,201,2,1,1283,1519],[4,204,2,1,1283,1519],[4,301,3,1,1283,1519],[4,302,3,1,1283,1519],[4,303,3,1,1283,1519],[4,304,3,1,1283,1519],[4,401,4,1,1339,1585],[4,402,4,1,1339,1585],[4,403,4,1,1339,1585],[4,404,4,1,1339,1585],[4,501,5,1,1339,1585],[4,502,5,1,1339,1585],[4,503,5,1,1339,1585],[4,504,5,1,1339,1585],[4,601,6,1,1339,1585],[4,602,6,1,1339,1585],[4,603,6,1,1339,1585],[4,604,6,1,1339,1585],[4,701,7,1,1373,1625],[4,702,7,1,1373,1625],[4,703,7,1,1373,1625],[4,704,7,1,1373,1625],[4,801,8,1,1373,1625],[4,802,8,1,1373,1625],[4,803,8,1,1373,1625],[4,804,8,1,1373,1625],[4,901,9,1,1462,1730],[4,902,9,1,1462,1730],[4,903,9,1,1462,1730],[4,904,9,1,1462,1730],[4,1001,10,1,1462,1730],[4,1002,10,1,1462,1730],[4,1003,10,1,1462,1730],[4,1004,10,1,1462,1730],[4,1101,11,1,1492,1765],[4,1102,11,1,1492,1765],[4,1103,11,1,1492,1765],[4,1104,11,1,1492,1765],[4,1201,12,1,1492,1765],[4,1202,12,1,1492,1765],[4,1203,12,1,1492,1765],[4,1204,12,1,1492,1765],[4,1301,13,1,1492,1765],[4,1302,13,1,1492,1765],[4,1303,13,1,1492,1765],[4,1304,13,1,1492,1765],[4,1401,14,1,1492,1765],[4,1402,14,1,1492,1765],[4,1403,14,1,1492,1765],[4,1404,14,1,1492,1765],[4,1501,15,1,1462,1730],[4,1502,15,1,1462,1730],[4,1503,15,1,1462,1730],[4,1504,15,1,1462,1730],[4,1601,16,1,1373,1625],[4,1602,16,1,1373,1625],[4,1603,16,1,1373,1625],[4,1604,16,1,1373,1625],[5,101,1,1,1257,1488],[5,102,1,1,1257,1488],[5,103,1,1,1257,1488],[5,104,1,1,1257,1488],[5,105,1,1,1238,1465],[5,106,1,0,944,1158],[5,201,2,1,1304,1543],[5,202,2,1,1304,1543],[5,203,2,1,1304,1543],[5,204,2,1,1304,1543],[5,205,2,1,1283,1519],[5,206,2,0,992,1202],[5,301,3,1,1311,1551],[5,302,3,1,1311,1551],[5,303,3,1,1311,1551],[5,304,3,1,1311,1551],[5,305,3,1,1283,1519],[5,306,3,0,992,1202],[5,401,4,1,1380,1633],[5,402,4,1,1380,1633],[5,403,4,1,1380,1633],[5,404,4,1,1380,1633],[5,405,4,1,1339,1585],[5,406,4,0,1029,1246],[5,501,5,1,1380,1633],[5,502,5,1,1380,1633],[5,503,5,1,1380,1633],[5,504,5,1,1380,1633],[5,505,5,1,1339,1585],[5,506,5,0,1029,1246],[5,601,6,1,1380,1633],[5,602,6,1,1380,1633],[5,603,6,1,1380,1633],[5,604,6,1,1380,1633],[5,605,6,1,1339,1585],[5,606,6,0,1029,1246],[5,701,7,1,1471,1741],[5,702,7,1,1471,1741],[5,703,7,1,1471,1741],[5,704,7,1,1471,1741],[5,705,7,1,1373,1625],[5,706,7,0,1054,1277],[5,801,8,1,1471,1741],[5,802,8,1,1471,1741],[5,803,8,1,1471,1741],[5,804,8,1,1471,1741],[5,805,8,1,1373,1625],[5,806,8,0,1054,1277],[5,901,9,1,1507,1783],[5,902,9,1,1507,1783],[5,903,9,1,1507,1783],[5,904,9,1,1507,1783],[5,905,9,1,1462,1730],[5,906,9,0,1077,1305],[5,1001,10,1,1507,1783],[5,1002,10,1,1507,1783],[5,1003,10,1,1507,1783],[5,1004,10,1,1507,1783],[5,1005,10,1,1462,1730],[5,1006,10,0,1077,1305],[5,1101,11,1,1540,1822],[5,1102,11,1,1540,1822],[5,1103,11,1,1540,1822],[5,1104,11,1,1540,1822],[5,1105,11,1,1492,1765],[5,1106,11,0,1097,1329],[5,1201,12,1,1540,1822],[5,1202,12,1,1540,1822],[5,1203,12,1,1540,1822],[5,1204,12,1,1540,1822],[5,1205,12,1,1492,1765],[5,1206,12,0,1097,1329],[5,1301,13,1,1540,1822],[5,1302,13,1,1540,1822],[5,1303,13,1,1540,1822],[5,1304,13,1,1540,1822],[5,1305,13,1,1492,1765],[5,1306,13,0,1077,1305],[5,1401,14,1,1540,1822],[5,1402,14,1,1540,1822],[5,1403,14,1,1540,1822],[5,1404,14,1,1540,1822],[5,1405,14,1,1492,1765],[5,1406,14,0,1054,1277],[5,1501,15,1,1540,1822],[5,1502,15,1,1540,1822],[5,1503,15,1,1540,1822],[5,1504,15,1,1540,1822],[5,1505,15,1,1462,1730],[5,1601,16,1,1540,1822],[5,1602,16,1,1540,1822],[5,1603,16,1,1540,1822],[5,1604,16,1,1540,1822],[5,1605,16,1,1373,1625],[5,1701,17,1,1540,1822],[5,1702,17,1,1540,1822],[5,1703,17,1,1540,1822],[5,1704,17,1,1540,1822],[5,1801,18,1,1540,1822],[5,1802,18,1,1540,1822],[5,1803,18,1,1540,1822],[5,1804,18,1,1540,1822],[5,1901,19,1,1507,1783],[5,1902,19,1,1507,1783],[5,1903,19,1,1507,1783],[5,1904,19,1,1507,1783],[5,2001,20,1,1471,1741],[5,2002,20,1,1471,1741],[5,2003,20,1,1471,1741],[5,2004,20,1,1471,1741]]};
+    /* === APT_DATA:END === */
+
+const TaxEngine = (() => {
+  const INF = Infinity, I = 10000;
+  const R = Math.round;
+
+  /* ---- 재산세 상수 (2025~2030 전 연도 동일) ---- */
+  const Me = 500 / I;                                    // 과세표준상한율 5%
+  const Ne = { oneHouse: [{ upTo: 3e8, rate: 4300 / I },
+                          { upTo: 6e8, rate: 4400 / I },
+                          { upTo: INF, rate: 4500 / I }],
+               other: 6000 / I };
+  const Pe = 9e8;                                        // 특례세율 적용 공시가격 상한
+  const Fe = [{ upTo: 6e7,  pd: 0,     g: 10 / I, o: 5 / I },
+              { upTo: 15e7, pd: 3e4,   g: 15 / I, o: 10 / I },
+              { upTo: 3e8,  pd: 18e4,  g: 25 / I, o: 20 / I },
+              { upTo: INF,  pd: 63e4,  g: 40 / I, o: 35 / I }];
+  const Ie = Fe.map(b => ({ upTo: b.upTo, rate: b.g, pd: b.pd }));
+  const Le = Fe.map(b => ({ upTo: b.upTo, rate: b.o, pd: b.pd }));
+  const Re = { localEducation: { base: "baseTax", rate: 2000 / I },
+               cityArea:       { base: "taxableBase", rate: 14 / I } };
+  const PROPERTY = { taxableBaseCapGrowthRate: Me, fairMarketValueRatios: Ne,
+                     preferentialRateMaximumOfficialPrice: Pe,
+                     brackets: { general: Ie, oneHouse: Le }, surtaxes: Re };
+
+  /* ---- 종부세 상수 ---- */
+  const B = rows => rows.map(([u, r, p]) => ({ upTo: u, rate: r / I, pd: p }));
+  const he = B([[3e8,50,0],[6e8,70,6e5],[12e8,100,24e5],[25e8,130,6e6],
+                [5e9,150,11e6],[94e8,200,36e6],[INF,270,1018e5]]);
+  const ge = B([[3e8,50,0],[6e8,70,6e5],[12e8,100,24e5],[25e8,200,144e5],
+                [5e9,300,394e5],[94e8,400,894e5],[INF,500,1834e5]]);
+  const _e = B([[3e8,50,0],[6e8,70,6e5],[12e8,130,42e5],[25e8,150,66e5],
+                [5e9,200,191e5],[94e8,270,541e5],[INF,350,1293e5]]);
+  const ve = B([[3e8,50,0],[6e8,70,6e5],[12e8,130,42e5],[25e8,200,126e5],
+                [5e9,300,376e5],[94e8,400,876e5],[INF,500,1816e5]]);
+
+  const Se = [{ min: 60, rate: 2000 / I }, { min: 65, rate: 3000 / I }, { min: 70, rate: 4000 / I }];
+  const Ce = [{ min: 5, rate: 2000 / I }, { min: 10, rate: 4000 / I }, { min: 15, rate: 5000 / I }];
+  const we = [{ min: 5, rate: 1000 / I }, { min: 10, rate: 2000 / I }, { min: 15, rate: 2500 / I }];
+  const Te = [{ min: 5, rate: 2000 / I }, { min: 10, rate: 4000 / I }, { min: 15, rate: 5000 / I }];
+  const De = 8000 / I;
+
+  const ke = { ageRates: Se, holdingPeriodRates: Ce, residencePeriodRates: [],
+               periodCreditKind: "holding", maximumRate: De, amountCap: null };
+  const Ae = { ageRates: Se, holdingPeriodRates: we, residencePeriodRates: Te,
+               periodCreditKind: "maximum", maximumRate: De, amountCap: 8e6 };
+  const je = { ageRates: Se, holdingPeriodRates: we, residencePeriodRates: Te,
+               periodCreditKind: "residence", maximumRate: De, amountCap: 6e6 };
+
+  const ye = { elevatedHomeCountMinimum: 3, ruralSpecialTaxRate: 2000 / I };
+  const be = { rate: 15000 / I, priorComprehensiveTaxKind: "calculated" };
+  const xe = { rate: 20000 / I, priorComprehensiveTaxKind: "final" };
+
+  const CT_2026 = { ...ye,
+    taxableThresholds: { oneHouse: 12e8, multiHouse: 9e8 },
+    basicDeductions: { oneHouse: { residing: 12e8, nonResiding: 12e8 },
+                       multiHouse: { kind: "fixed", amount: 9e8 } },
+    fairMarketValueRatios: { oneHouse: 6000 / I,
+                             multiHouse: { standard: 6000 / I, threeOrMoreOrAdjusted: 6000 / I } },
+    calculatedTaxMinimum: null, payableTaxMinimum: 0,
+    brackets: { kind: "byHomeCount", upToTwoHomes: he, threeOrMoreHomes: ge },
+    taxCredit: ke, taxBurdenCap: be };
+
+  const CT_2027 = { ...ye,
+    taxableThresholds: { oneHouse: 14e8, multiHouse: 9e8 },
+    basicDeductions: { oneHouse: { residing: 14e8, nonResiding: 9e8 },
+                       multiHouse: { kind: "residentShare", base: 4e8, residentHomeShareMaximum: 5e8 } },
+    fairMarketValueRatios: { oneHouse: 7000 / I,
+                             multiHouse: { standard: 7000 / I, threeOrMoreOrAdjusted: 7000 / I } },
+    calculatedTaxMinimum: 0, payableTaxMinimum: null,
+    brackets: { kind: "byHomeCount", upToTwoHomes: _e, threeOrMoreHomes: ve },
+    taxCredit: Ae, taxBurdenCap: xe };
+
+  const CT_2028 = { ...ye,
+    taxableThresholds: { oneHouse: 14e8, multiHouse: 9e8 },
+    basicDeductions: { oneHouse: { residing: 14e8, nonResiding: 9e8 },
+                       multiHouse: { kind: "residentShare", base: 4e8, residentHomeShareMaximum: 5e8 } },
+    fairMarketValueRatios: { oneHouse: 7000 / I,
+                             multiHouse: { standard: 7000 / I, threeOrMoreOrAdjusted: 8000 / I } },
+    calculatedTaxMinimum: 0, payableTaxMinimum: null,
+    brackets: { kind: "unified", brackets: ve },
+    taxCredit: je, taxBurdenCap: xe };
+
+  const YEAR_CONFIG = {
+    2025: { year: 2025, propertyTax: PROPERTY, comprehensiveTax: CT_2026 },
+    2026: { year: 2026, propertyTax: PROPERTY, comprehensiveTax: CT_2026 },
+    2027: { year: 2027, propertyTax: PROPERTY, comprehensiveTax: CT_2027 },
+    2028: { year: 2028, propertyTax: PROPERTY, comprehensiveTax: CT_2028 },
+    2029: { year: 2029, propertyTax: PROPERTY, comprehensiveTax: CT_2028 },
+    2030: { year: 2030, propertyTax: PROPERTY, comprehensiveTax: CT_2028 },
+  };
+
+  /* ---- 공통 ---- */
+  const pt = (base, br) => {
+    const n = br.find(b => base <= b.upTo);
+    if (!n) throw new RangeError("No tax bracket covers the taxable base");
+    return n;
+  };
+  const mt = (base, br) => { const n = pt(base, br); return Math.max(0, base * n.rate - n.pd); };
+  const ur = (price, ratios) => {
+    const n = ratios.find(r => price <= r.upTo);
+    if (!n) throw new RangeError("No property-tax fair-market-value ratio covers the official price");
+    return n;
+  };
+  const xn = (value, rates) => rates.reduce((acc, n) => (value >= n.min ? n.rate : acc), 0);
+  const Sn = { holding: h => h, maximum: (h, r) => Math.max(h, r), residence: (h, r) => r };
+
+  /* ---- 재산세 ---- */
+  const dr = (item, kind, cfg) =>
+    kind === "oneHouse" ? ur(item.officialPrice, cfg.fairMarketValueRatios.oneHouse).rate
+                        : cfg.fairMarketValueRatios.other;
+
+  const fr = (item, fmv, cfg) => {
+    const raw = item.officialPrice * fmv;
+    const prior = item.priorOfficialPrice;
+    const cap = (prior === null || prior === undefined)
+      ? null : prior * fmv + raw * cfg.taxableBaseCapGrowthRate;
+    const amount = cap === null ? raw : Math.min(raw, cap);
+    return { uncapped: raw, cap, applied: cap !== null && amount < raw, amount };
+  };
+
+  const pr = (item, kind, cfg) => {
+    const fmv = dr(item, kind, cfg);
+    const capped = fr(item, fmv, cfg);
+    const base = capped.amount;
+    const pref = kind === "oneHouse" && item.officialPrice <= cfg.preferentialRateMaximumOfficialPrice;
+    const br = pref ? cfg.brackets.oneHouse : cfg.brackets.general;
+    const applied = pt(base, br);
+    const tax = mt(base, br);
+    const src = { baseTax: tax, taxableBase: base };
+    const share = item.ownershipShare;
+    return {
+      fullOfficialPrice: item.officialPrice,
+      fairMarketValueRatio: fmv,
+      uncappedFullTaxableBase: R(capped.uncapped),
+      fullTaxableBaseCap: capped.cap === null ? null : R(capped.cap),
+      taxableBaseCapApplied: capped.applied,
+      fullTaxableBase: R(base),
+      preferentialRateApplied: pref,
+      appliedRate: { rate: applied.rate, pd: applied.pd },
+      fullBaseTax: R(tax),
+      baseTax: R(tax * share),
+      localEducationTax: R(src[cfg.surtaxes.localEducation.base] * cfg.surtaxes.localEducation.rate * share),
+      cityAreaTax: R(src[cfg.surtaxes.cityArea.base] * cfg.surtaxes.cityArea.rate * share),
+      get totalTax() { return this.baseTax + this.localEducationTax + this.cityAreaTax; },
+    };
+  };
+
+  /* ---- 종부세 ---- */
+  const rr = (ptaxes, otherFmv, cfg) => {
+    const base = ptaxes.reduce((a, t) => a + t.fullOfficialPrice, 0) * otherFmv;
+    const br = cfg.propertyTax.brackets.general;
+    return { taxableBase: R(base), appliedRate: pt(base, br),
+             calculatedTax: R(mt(base, br)),
+             propertyTax: R(ptaxes.reduce((a, t) => a + t.fullBaseTax, 0)) };
+  };
+
+  const ir = (ded, kind, items, total, residentTotal) => {
+    if (kind === "oneHouse") return ded.oneHouse[items[0].residency];
+    if (ded.multiHouse.kind === "fixed") return ded.multiHouse.amount;
+    const share = total > 0 ? residentTotal / total : 0;
+    return ded.multiHouse.base + ded.multiHouse.residentHomeShareMaximum * share;
+  };
+
+  const ar = (ct, kind, homeCount, adjusted) => {
+    if (kind === "oneHouse") return ct.fairMarketValueRatios.oneHouse;
+    return (homeCount >= ct.elevatedHomeCountMinimum || adjusted)
+      ? ct.fairMarketValueRatios.multiHouse.threeOrMoreOrAdjusted
+      : ct.fairMarketValueRatios.multiHouse.standard;
+  };
+
+  const orBrackets = (ct, homeCount) => {
+    const b = ct.brackets;
+    if (b.kind === "unified") return b.brackets;
+    return homeCount >= ct.elevatedHomeCountMinimum ? b.threeOrMoreHomes : b.upToTwoHomes;
+  };
+
+  const Cn = (kind, ownerAge, item, residenceYears, netTax, cfg) => {
+    if (kind !== "oneHouse") return { status: "notApplicable", reason: "notOneHouse", amount: 0 };
+    if (netTax <= 0) return { status: "notApplicable", reason: "noComprehensiveTax", amount: 0 };
+    const ageRate = xn(ownerAge, cfg.ageRates);
+    const holdRate = xn(item.holdingYears, cfg.holdingPeriodRates);
+    const resRate = xn(residenceYears, cfg.residencePeriodRates);
+    const periodRate = Sn[cfg.periodCreditKind](holdRate, resRate);
+    const nominal = ageRate + periodRate;
+    const applied = Math.min(nominal, cfg.maximumRate);
+    const raw = netTax * applied;
+    const amount = cfg.amountCap === null ? raw : Math.min(raw, cfg.amountCap);
+    return { status: "computed", ageRate, holdingPeriodRate: holdRate, residencePeriodRate: resRate,
+             periodRate, nominalRate: nominal, appliedRate: applied, calculatedAmount: R(raw),
+             amountCap: cfg.amountCap, amount: R(amount),
+             isRateCapped: nominal > cfg.maximumRate,
+             isAmountCapped: cfg.amountCap !== null && raw > cfg.amountCap };
+  };
+
+  const vn = (curPropBase, curNet, prior, capCfg) => {
+    if (curNet <= 0) return { status: "notApplicable", excessAmount: 0 };
+    if (!prior) return { status: "notComputed", excessAmount: 0 };
+    const p = prior.propertyBaseTax;
+    const c = capCfg.priorComprehensiveTaxKind === "calculated"
+      ? prior.comprehensiveCalculatedTax : prior.comprehensiveTax;
+    if (p === undefined || p === null || c === undefined || c === null)
+      return { status: "notComputed", excessAmount: 0 };
+    const priorBase = p + c;
+    const currentBase = curPropBase + curNet;
+    const max = priorBase * capCfg.rate;
+    return { status: "computed", rate: capCfg.rate, priorYearBase: R(priorBase),
+             maximumTaxBurden: R(max), currentYearBase: R(currentBase),
+             excessAmount: R(Math.max(0, currentBase - max)) };
+  };
+
+  const cr = (items, kind, homeCount, ptaxes, ownerAge, cfg, prior, adjusted) => {
+    const ct = cfg.comprehensiveTax;
+    const owned = items.map(x => x.officialPrice * x.ownershipShare);
+    const total = owned.reduce((a, b) => a + b, 0);
+    const residentTotal = items.reduce((a, x, i) => x.residency === "residing" ? a + owned[i] : a, 0);
+    const threshold = ct.taxableThresholds[kind];
+    const deduction = ir(ct.basicDeductions, kind, items, total, residentTotal);
+    const fmv = ar(ct, kind, homeCount, adjusted);
+    const otherFmv = cfg.propertyTax.fairMarketValueRatios.other;
+
+    if (total <= threshold) {
+      return { status: "notTaxable", taxableThreshold: threshold, basicDeduction: R(deduction),
+               fairMarketValueRatio: fmv, taxableBase: 0, baseTax: 0, propertyTaxCredit: 0,
+               netTax: 0, taxCredit: { status: "notApplicable", amount: 0 },
+               taxBurdenCap: { status: "notApplicable", excessAmount: 0 },
+               payableTax: 0, ruralSpecialTax: 0, totalTax: 0 };
+    }
+
+    const ref = rr(ptaxes, otherFmv, cfg);
+    const base = Math.max(0, (total - deduction) * fmv);
+    const br = orBrackets(ct, homeCount);
+    const applied = pt(base, br);
+    const gross = mt(base, br);
+    const credit = ref.propertyTax * (base * otherFmv * ref.appliedRate.rate) / ref.calculatedTax;
+    const afterCredit = gross - credit;
+    const T = ct.calculatedTaxMinimum === null ? afterCredit
+                                               : Math.max(ct.calculatedTaxMinimum, afterCredit);
+    const netTax = R(T);
+    const tc = Cn(kind, ownerAge, items[0], items[0].residenceYears, netTax, ct.taxCredit);
+    const propBaseSum = ptaxes.reduce((a, t) => a + t.baseTax, 0);
+    const k = T - tc.amount;
+    const cap = vn(propBaseSum, R(k), prior, ct.taxBurdenCap);
+    const j = k - cap.excessAmount;
+    const payable = ct.payableTaxMinimum === null ? j : Math.max(ct.payableTaxMinimum, j);
+    const N = R(payable);
+    const rural = R(payable * ct.ruralSpecialTaxRate);
+
+    return { status: "taxable", ownedOfficialPriceTotal: R(total), taxableThreshold: threshold,
+             basicDeduction: R(deduction), fairMarketValueRatio: fmv, taxableBase: R(base),
+             appliedRate: { rate: applied.rate, pd: applied.pd }, baseTax: R(gross),
+             propertyTaxCredit: R(credit), netTax, taxCredit: tc, taxBurdenCap: cap,
+             payableTax: N, ruralSpecialTax: rural, totalTax: N + rural };
+  };
+
+  /** 한 해 계산 */
+  function calcYear(year, officialPrice, priorOfficialPrice, opt, prior) {
+    const cfg = YEAR_CONFIG[year];
+    const kind = opt.oneHouse ? "oneHouse" : "multiHouse";
+    const homeCount = opt.oneHouse ? 1 : 2;
+    const item = {
+      officialPrice, priorOfficialPrice, ownershipShare: 1,
+      residency: opt.residing ? "residing" : "nonResiding",
+      holdingYears: opt.holdingYears,
+      residenceYears: opt.residing ? opt.residenceYears : 0,
+    };
+    const ptaxes = [pr(item, kind, cfg.propertyTax)];
+    const comp = cr([item], kind, homeCount, ptaxes, opt.ownerAge, cfg, prior, opt.adjusted);
+    const propertyTaxTotal = ptaxes.reduce((a, t) => a + t.totalTax, 0);
+    return {
+      year, property: ptaxes[0], comprehensive: comp,
+      propertyTaxTotal, holdingTaxTotal: propertyTaxTotal + comp.totalTax,
+      priorForNext: { propertyBaseTax: ptaxes.reduce((a, t) => a + t.baseTax, 0),
+                      comprehensiveCalculatedTax: comp.netTax,
+                      comprehensiveTax: comp.payableTax },
+    };
+  }
+
+  /**
+   * 2025~2030 순차 계산.
+   * 세부담상한이 전년도 세액을 요구하므로 반드시 순서대로 이어서 계산해야 한다.
+   * 2025년은 전년(2024) 공시가격을 넣지 않는다 — 원본 사이트와 동일하게 맞춘 것.
+   */
+  function calcSeries(priceByYear, opt) {
+    const out = [];
+    let prior = null;
+    for (const year of YEARS) {
+      const p = year === FIRST_YEAR ? null : priceByYear[year - 1];
+      const r = calcYear(year, priceByYear[year], p, opt, prior);
+      out.push(r);
+      prior = r.priorForNext;
+    }
+    return out;
+  }
+
+  return { calcSeries, YEAR_CONFIG };
+})();
+
+const FIRST_YEAR = 2025;
+const LAST_ACTUAL_YEAR = 2026;
+const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
+const GROWTH = 0.15;
+
+/* ---------- 데이터 인덱스 ---------- */
+const D = APT_DATA;
+const YI = Object.fromEntries(D.years.map((y, i) => [y, 4 + i]));
+const byDong = new Map();
+for (const r of D.rows) {
+  const dong = D.dongs[r[0]];
+  if (!byDong.has(dong)) byDong.set(dong, []);
+  byDong.get(dong).push(r);
+}
+const priceOf = (row, year) => row[YI[year]] * D.unit;
+
+function projectPrices(row) {
+  const out = { 2025: priceOf(row, 2025), 2026: priceOf(row, 2026) };
+  for (let i = 1; i <= 4; i++) out[2026 + i] = Math.round(out[2026] * Math.pow(1 + GROWTH, i));
+  return out;
+}
+
+const nf = new Intl.NumberFormat("ko-KR");
+const won = n => "약 " + nf.format(Math.round(n)) + "원";
+const manwon = n => "약 " + nf.format(Math.round(n / 10000)) + "만원";
+const eok = n => "약 " + (n / 1e8).toFixed(2) + "억";
+const pct = r => (r * 100).toFixed(r * 100 % 1 === 0 ? 0 : 2) + "%";
+function eokman(n) {
+  const e = Math.floor(n / 1e8), m = Math.floor((n % 1e8) / 1e4);
+  if (e && m) return `약 ${e}억 ${nf.format(m)}만원`;
+  if (e) return `약 ${e}억원`;
+  return `약 ${nf.format(m)}만원`;
+}
+const money = n => n >= 1e8 ? eokman(n) : manwon(n);
+
+/* ---------- 상태 ---------- */
+const AGE_BANDS  = [["60세 미만", 0], ["60—64세", 60], ["65—69세", 65], ["70세 이상", 70]];
+const TERM_BANDS = [["5년 미만", 0], ["5—9년", 5], ["10—14년", 10], ["15년 이상", 15]];
+const SCREENS = ["unit", "cond", "result"];
+const TITLES  = { unit: "세대 선택", cond: "내 조건 입력", result: "계산 결과" };
+
+const state = {
+  screen: "unit",
+  dong: null, ho: null,
+  oneHouse: true, ownerAge: 0, holdingYears: 0,
+  residing: true, residenceYears: 0,
+  adjusted: false,     // 조정대상지역 — 1주택은 영향 없음, 2028년 이후 다주택에서만 갈림
+  focusYear: 2027,
+};
+const openPanels = new Set();
+
+/* ---------- 화면 전환 ---------- */
+function goto(screen, back) {
+  state.screen = screen;
+  SCREENS.forEach(s => {
+    const el = document.getElementById("s-" + s);
+    el.classList.toggle("on", s === screen);
+    el.classList.toggle("back", s === screen && !!back);
+  });
+  document.getElementById("apptitle").textContent = TITLES[screen];
+  document.getElementById("bar").style.width =
+    ((SCREENS.indexOf(screen) + 1) / SCREENS.length * 100).toFixed(0) + "%";
+  const b = document.getElementById("back");
+  b.hidden = screen === "unit";
+  window.scrollTo(0, 0);
+  render();
+}
+
+function renderUnitScreen() {
+  const host = document.getElementById("unit-body");
+  const sub = document.getElementById("unit-sub");
+  host.textContent = "";
+
+  sub.textContent = "동과 호수를 선택해 주세요.";
+
+  const container = document.createElement("div");
+  container.className = "unit-select-container";
+
+  const group = document.createElement("div");
+  group.className = "select-group";
+
+  const dongField = document.createElement("div");
+  dongField.className = "select-field";
+  const dongLabel = document.createElement("label");
+  dongLabel.className = "select-label";
+  dongLabel.htmlFor = "select-dong";
+  dongLabel.textContent = "동 선택";
+
+  const dongWrap = document.createElement("div");
+  dongWrap.className = "select-wrap";
+
+  const dongSelect = document.createElement("select");
+  dongSelect.id = "select-dong";
+  dongSelect.className = "select-input";
+
+  const defaultDongOpt = document.createElement("option");
+  defaultDongOpt.value = "";
+  defaultDongOpt.textContent = "동 선택";
+  dongSelect.appendChild(defaultDongOpt);
+
+  D.dongs.forEach(d => {
+    const opt = document.createElement("option");
+    opt.value = d;
+    opt.textContent = `${d}동`;
+    if (state.dong === d) opt.selected = true;
+    dongSelect.appendChild(opt);
+  });
+
+  dongSelect.addEventListener("change", (e) => {
+    state.dong = e.target.value || null;
+    state.ho = null;
+    render();
+  });
+
+  const dongArrow = document.createElement("div");
+  dongArrow.className = "select-arrow";
+  dongArrow.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+
+  dongWrap.appendChild(dongSelect);
+  dongWrap.appendChild(dongArrow);
+  dongField.appendChild(dongLabel);
+  dongField.appendChild(dongWrap);
+
+  const hoField = document.createElement("div");
+  hoField.className = "select-field";
+  const hoLabel = document.createElement("label");
+  hoLabel.className = "select-label";
+  hoLabel.htmlFor = "select-ho";
+  hoLabel.textContent = "호수 선택";
+
+  const hoWrap = document.createElement("div");
+  hoWrap.className = "select-wrap";
+
+  const hoSelect = document.createElement("select");
+  hoSelect.id = "select-ho";
+  hoSelect.className = "select-input";
+  if (!state.dong) hoSelect.disabled = true;
+
+  const defaultHoOpt = document.createElement("option");
+  defaultHoOpt.value = "";
+  defaultHoOpt.textContent = state.dong ? "호수 선택" : "동을 먼저 선택";
+  hoSelect.appendChild(defaultHoOpt);
+
+  if (state.dong && byDong.has(state.dong)) {
+    const rows = byDong.get(state.dong);
+    rows.forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = String(r[1]);
+      opt.textContent = `${r[1]}호`;
+      if (String(state.ho) === String(r[1])) opt.selected = true;
+      hoSelect.appendChild(opt);
+    });
+  }
+
+  hoSelect.addEventListener("change", (e) => {
+    state.ho = e.target.value || null;
+    render();
+  });
+
+  const hoArrow = document.createElement("div");
+  hoArrow.className = "select-arrow";
+  hoArrow.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+
+  hoWrap.appendChild(hoSelect);
+  hoWrap.appendChild(hoArrow);
+  hoField.appendChild(hoLabel);
+  hoField.appendChild(hoWrap);
+
+  group.appendChild(dongField);
+  group.appendChild(hoField);
+  container.appendChild(group);
+
+  const row = currentRow();
+  if (row) {
+    const preview = document.createElement("div");
+    preview.className = "unit-preview-card";
+    const price2026 = priceOf(row, 2026);
+    const price2025 = priceOf(row, 2025);
+    const diff = price2026 - price2025;
+    const diffPct = ((diff / price2025) * 100).toFixed(1);
+
+    preview.innerHTML = `
+      <div class="kv">
+        <span class="k">선택 세대</span>
+        <span class="v" style="font-size: 18px; color: var(--blue); font-weight: 700;">${state.dong}동 ${state.ho}호</span>
+      </div>
+      <div class="kv" style="margin-top: 10px;">
+        <span class="k">면적 / 층수</span>
+        <span class="v" style="font-size: 15px; font-weight: 600;">전용 ${D.areas[row[3]]}㎡ · ${row[2]}층</span>
+      </div>
+      <div class="kv" style="margin-top: 10px;">
+        <span class="k">2026년 공시가격</span>
+        <span class="v num" style="font-size: 18px; font-weight: 700;">${eokman(price2026)}</span>
+      </div>
+      <div class="kv" style="margin-top: 10px;">
+        <span class="k">2025년 대비</span>
+        <span class="v num" style="font-size: 14px; font-weight: 600; color: ${diff >= 0 ? "var(--red)" : "var(--blue)"}">
+          ${diff >= 0 ? "▲" : "▼"} ${eokman(Math.abs(diff))} (${diffPct}%)
+        </span>
+      </div>
+    `;
+    container.appendChild(preview);
+  } else if (state.dong) {
+    const guide = document.createElement("div");
+    guide.className = "note";
+    guide.textContent = `${state.dong}동은 총 ${byDong.get(state.dong).length}개 세대가 있습니다. 호수를 선택해 주세요.`;
+    container.appendChild(guide);
+  } else {
+    const guide = document.createElement("div");
+    guide.className = "note";
+    guide.textContent = "거주 중이거나 보유하신 세대의 동과 호수를 선택하면 2026년 공시가격과 보유세를 바로 확인할 수 있습니다.";
+    container.appendChild(guide);
+  }
+
+  host.appendChild(container);
+}
+
+const currentRow = () =>
+  (byDong.get(state.dong) || []).find(r => String(r[1]) === String(state.ho)) || null;
+
+/* ---------- 2. 조건 ---------- */
+function segment(host, items, isOn, onPick, isDisabled) {
+  host.textContent = "";
+  items.forEach(([label, value]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(isOn(value)));
+    if (isDisabled && isDisabled(value)) b.disabled = true;
+    b.addEventListener("click", () => { onPick(value); render(); });
+    host.appendChild(b);
+  });
+}
+
+function renderCondScreen() {
+  const row = currentRow();
+  if (row) {
+    document.getElementById("picked").innerHTML =
+      `<div class="txt"><p class="t">${state.dong}동 ${state.ho}호</p>
+       <p class="s">전용 ${D.areas[row[3]]}㎡ · ${row[2]}층 · 2026년 공시 ${eokman(priceOf(row, 2026))}</p></div>`;
+  }
+
+  const age = document.getElementById("seg-age");
+  segment(age, AGE_BANDS, v => state.ownerAge === v, v => { state.ownerAge = v; });
+  const hold = document.getElementById("seg-hold");
+  segment(hold, TERM_BANDS, v => state.holdingYears === v, v => {
+    state.holdingYears = v;
+    if (state.residenceYears > v) state.residenceYears = v;
+  });
+
+  segment(document.getElementById("seg-live"), [["거주중", true], ["비거주중", false]],
+    v => state.residing === v, v => { state.residing = v; });
+
+  const resideField = document.getElementById("field-reside");
+  if (resideField) {
+    resideField.hidden = !state.residing;
+    resideField.style.display = state.residing ? "" : "none";
+  }
+
+  if (state.residing) {
+    segment(document.getElementById("seg-reside"), TERM_BANDS,
+      v => state.residenceYears === v, v => { state.residenceYears = v; },
+      v => v > state.holdingYears);
+  }
+
+  const hints = [];
+  if (!state.residing) hints.push("비거주 상태에서는 거주 기간 공제가 적용되지 않아요.");
+  else if (state.holdingYears === 0) hints.push("보유 기간을 5년 미만으로 잡아서 그보다 긴 거주 기간은 고를 수 없어요.");
+  hints.push("거주 기간 공제는 2027년부터 생겨요. 2026년 값은 거주 기간을 바꿔도 달라지지 않습니다.");
+  document.getElementById("cond-hint").textContent = hints.join(" ");
+}
+
+/* ---------- 3. 결과 ---------- */
+function bindDetails(root) {
+  root.querySelectorAll("details[data-keep]").forEach(d => {
+    const key = d.dataset.keep;
+    d.open = openPanels.has(key);
+    d.addEventListener("toggle", () => d.open ? openPanels.add(key) : openPanels.delete(key));
+  });
+}
+
+function renderResult(series) {
+  const host = document.getElementById("result");
+  const i = YEARS.indexOf(LAST_ACTUAL_YEAR);
+  const cur = series[i], prev = series[i - 1], c = cur.comprehensive;
+  const d = cur.holdingTaxTotal - prev.holdingTaxTotal;
+
+  const flags = [];
+  if (cur.property.taxableBaseCapApplied)
+    flags.push(`재산세 과세표준상한으로 과표가 ${money(cur.property.uncappedFullTaxableBase - cur.property.fullTaxableBase)} 줄었어요`);
+  if (c.status === "taxable" && c.taxBurdenCap.status === "computed" && c.taxBurdenCap.excessAmount > 0)
+    flags.push(`세부담상한으로 종부세에서 ${money(c.taxBurdenCap.excessAmount)} 차감됐어요`);
+  if (c.status === "taxable" && c.taxCredit.status === "computed" && c.taxCredit.amount > 0)
+    flags.push(`세액공제 ${pct(c.taxCredit.appliedRate)}로 ${money(c.taxCredit.amount)} 줄었어요`);
+
+  host.innerHTML = `
+    <div class="hero">
+      <p class="k">2026년 예상 보유세 총액</p>
+      <p class="v num"><small style="font-size:24px;font-weight:700;margin-right:3px;">약</small>${nf.format(Math.round(cur.holdingTaxTotal / 1e4))}<small>만원</small></p>
+      <p class="e num">(${won(cur.holdingTaxTotal)})</p>
+      <p class="badge ${d > 0 ? "up" : "down"} num">${d > 0 ? "▲" : "▼"} 2025년보다 ${manwon(Math.abs(d))}
+        ${d > 0 ? "늘어요" : "줄어요"}</p>
+    </div>
+    <div class="panel">
+      <div class="kv"><span class="k">재산세</span><span class="v num">${manwon(cur.propertyTaxTotal)}</span></div>
+      <div class="kv"><span class="k">종합부동산세</span>`
+      + (c.status === "notTaxable"
+        ? `<span class="v none">대상 아님</span>`
+        : `<span class="v num">${manwon(c.totalTax)}</span>`)
+      + `</div>
+    </div>
+    ${flags.length ? `<p class="note">${flags.join(" · ")}</p>` : ""}
+    ${renderDetail(cur, "calc")}
+  `;
+  bindDetails(host);
+}
+
+function renderForecast(series) {
+  const host = document.getElementById("forecast");
+  const base = series[YEARS.indexOf(LAST_ACTUAL_YEAR)].holdingTaxTotal;
+  const future = series.filter(s => s.year > LAST_ACTUAL_YEAR);
+  const last = future[future.length - 1];
+
+  host.innerHTML = `
+    <div class="fore">${future.map(s => `
+      <button type="button" class="r" data-year="${s.year}" aria-pressed="${s.year === state.focusYear}">
+        <span class="y num">${s.year}</span>
+        <span class="amt num">${manwon(s.holdingTaxTotal)}</span>
+        <span class="up num">+${manwon(s.holdingTaxTotal - base)}<b>${(s.holdingTaxTotal / base).toFixed(1)}배</b></span>
+      </button>`).join("")}</div>
+    <div class="forehead">
+      <p class="k">${last.year}년에는</p>
+      <p class="v num">${manwon(last.holdingTaxTotal)}</p>
+      <p class="x num">지금보다 ${manwon(last.holdingTaxTotal - base)} 더 · ${(last.holdingTaxTotal / base).toFixed(1)}배</p>
+    </div>
+  `;
+  host.querySelectorAll(".fore .r").forEach(b =>
+    b.addEventListener("click", () => { state.focusYear = Number(b.dataset.year); render(); }));
+}
+
+function renderDetail(r, key) {
+  const p = r.property, c = r.comprehensive;
+  const row = (k, v) => `<dt>${k}</dt><dd class="num">${v}</dd>`;
+  const L = [];
+
+  L.push(`<h3>재산세</h3><dl>`);
+  L.push(row("공시가격", won(p.fullOfficialPrice)));
+  L.push(row("공정시장가액비율", pct(p.fairMarketValueRatio)));
+  L.push(row("과세표준 (상한 전)", won(p.uncappedFullTaxableBase)));
+  L.push(p.fullTaxableBaseCap !== null
+    ? row(`과세표준상한액 <span class="tag">${p.taxableBaseCapApplied ? "적용" : "미적용"}</span>`, won(p.fullTaxableBaseCap))
+    : row(`과세표준상한액 <span class="tag">전년 자료 없음</span>`, "—"));
+  L.push(row("과세표준", won(p.fullTaxableBase)));
+  L.push(row(`적용세율 <span class="tag">${p.preferentialRateApplied ? "1주택 특례" : "표준"}</span>`,
+    `${pct(p.appliedRate.rate)} − ${nf.format(p.appliedRate.pd)}`));
+  L.push(row("재산세 본세", won(p.baseTax)));
+  L.push(row("지방교육세", won(p.localEducationTax)));
+  L.push(row("도시지역분", won(p.cityAreaTax)));
+  L.push(`<dt class="sum">재산세 소계</dt><dd class="sum num">${won(p.totalTax)}</dd></dl>`);
+
+  L.push(`<h3>종합부동산세</h3><dl>`);
+  if (c.status === "notTaxable") {
+    L.push(row("과세기준금액", won(c.taxableThreshold)));
+    L.push(row("판정", "기준금액 이하 · 과세 대상 아님"));
+    L.push(`<dt class="sum">종부세 소계</dt><dd class="sum num">${won(0)}</dd>`);
+  } else {
+    L.push(row("합산 공시가격", won(c.ownedOfficialPriceTotal)));
+    L.push(row("기본공제", won(c.basicDeduction)));
+    L.push(row("공정시장가액비율", pct(c.fairMarketValueRatio)));
+    L.push(row("과세표준", won(c.taxableBase)));
+    L.push(row("세율", `${pct(c.appliedRate.rate)} − ${nf.format(c.appliedRate.pd)}`));
+    L.push(row("종부세 산출세액", won(c.baseTax)));
+    L.push(`<div class="minus" style="display:contents"><dt>재산세 중복분 공제</dt><dd class="num">−${won(c.propertyTaxCredit)}</dd></div>`);
+    L.push(row("공제 후 산출세액", won(c.netTax)));
+    if (c.taxCredit.status === "computed") {
+      const cap = c.taxCredit.isAmountCapped ? ` <span class="tag">한도 ${manwon(c.taxCredit.amountCap)}</span>` : "";
+      L.push(`<div class="minus" style="display:contents"><dt>고령자·장기보유 공제 ${pct(c.taxCredit.appliedRate)}${cap}</dt>`
+        + `<dd class="num">−${won(c.taxCredit.amount)}</dd></div>`);
+    } else {
+      L.push(row(`세액공제 <span class="tag">${c.taxCredit.reason === "notOneHouse" ? "1주택 아님" : "해당 없음"}</span>`, won(0)));
+    }
+    if (c.taxBurdenCap.status === "computed") {
+      L.push(`<div class="minus" style="display:contents"><dt>세부담상한 (전년 ${manwon(c.taxBurdenCap.priorYearBase)} × ${c.taxBurdenCap.rate.toFixed(1)}배)</dt>`
+        + `<dd class="num">−${won(c.taxBurdenCap.excessAmount)}</dd></div>`);
+    } else {
+      L.push(row(`세부담상한 <span class="tag">전년 자료 없음</span>`, won(0)));
+    }
+    L.push(row("결정세액", won(c.payableTax)));
+    L.push(row("농어촌특별세", won(c.ruralSpecialTax)));
+    L.push(`<dt class="sum">종부세 소계</dt><dd class="sum num">${won(c.totalTax)}</dd>`);
+  }
+  L.push(`</dl><h3>합계</h3><dl>`);
+  L.push(`<dt class="sum">${r.year}년 보유세</dt><dd class="sum num">${won(r.holdingTaxTotal)}</dd></dl>`);
+
+  return `<details data-keep="${key}"><summary>${r.year}년 계산 과정 보기</summary><div class="calc">${L.join("")}</div></details>`;
+}
+
+/* ---------- 차트 ---------- */
+function renderTrend(series, prices) {
+  const host = document.getElementById("trend");
+  const W = Math.max(300, Math.round(host.clientWidth || 440));
+  const narrow = W < 460;
+  const H = 232, PAD_B = 44, PAD_T = 30, PAD_X = 2;
+  const fsV = narrow ? 11 : 12, fsY = narrow ? 12 : 13, fsS = narrow ? 10 : 11;
+  const slot = (W - PAD_X * 2) / series.length;
+  const bw = Math.min(60, slot * 0.66);
+  const max = Math.max(...series.map(s => s.holdingTaxTotal), 1);
+
+  const bars = series.map((s, i) => {
+    const est = s.year > LAST_ACTUAL_YEAR;
+    const anchor = s.year === LAST_ACTUAL_YEAR;
+    const on = !anchor && s.year === state.focusYear;
+    const h = Math.max(2, (H - PAD_B - PAD_T) * (s.holdingTaxTotal / max));
+    const x = PAD_X + slot * i + (slot - bw) / 2, y = H - PAD_B - h;
+    const fill = anchor ? "var(--blue)" : on ? "var(--blue-dd)" : est ? "url(#hatch)" : "#C8CDD4";
+    const dashed = est && !on;
+    return `<g class="bar" role="button" tabindex="0" data-year="${s.year}"
+        aria-label="${s.year}년 보유세 ${manwon(s.holdingTaxTotal)}${est ? " 추정" : ""}${anchor ? " 기준" : ""}">
+      <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="5" class="fill" fill="${fill}"
+            stroke="${dashed ? "var(--line-2)" : "none"}" stroke-dasharray="${dashed ? "4 3" : "0"}"
+            stroke-width="${dashed ? 1.2 : 0}"></rect>
+      <text x="${x + bw / 2}" y="${y - 8}" text-anchor="middle" font-size="${fsV}"
+            font-weight="${anchor || on ? 700 : 500}"
+            fill="${anchor ? "var(--blue)" : on ? "var(--blue-dd)" : "var(--fg-3)"}">약 ${nf.format(Math.round(s.holdingTaxTotal / 1e4))}</text>
+      <text x="${x + bw / 2}" y="${H - PAD_B + 19}" text-anchor="middle" font-size="${fsY}"
+            font-weight="${anchor || on ? 700 : 500}"
+            fill="${anchor || on ? "var(--fg)" : "var(--fg-3)"}">${String(s.year).slice(2)}</text>
+      <text x="${x + bw / 2}" y="${H - PAD_B + 35}" text-anchor="middle" font-size="${fsS}"
+            fill="var(--fg-3)">${eok(prices[s.year])}</text>
+    </g>`;
+  }).join("");
+
+  host.innerHTML = `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img"
+         aria-label="2025년부터 2030년까지 보유세 추이. 정확한 값은 아래 표에 있습니다.">
+      <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <rect width="7" height="7" fill="#E6EBF2"></rect>
+        <line x1="0" y1="0" x2="0" y2="7" stroke="#C3CCDA" stroke-width="3"></line>
+      </pattern></defs>
+      <line x1="${PAD_X}" y1="${H - PAD_B}" x2="${W - PAD_X}" y2="${H - PAD_B}"
+            stroke="var(--line)" stroke-width="1"></line>
+      ${bars}
+    </svg>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--blue)"></i>2026년 (기준)</span>
+      <span><i class="swatch" style="background:#C8CDD4"></i>2025년</span>
+      <span><i class="swatch" style="background:#E6EBF2;border:1px dashed var(--line-2)"></i>추정</span>
+    </div>
+    <p class="hint">막대 위는 보유세(만원), 아래는 그 해 공시가격입니다.</p>
+    ${renderDetail(series[YEARS.indexOf(state.focusYear)], "future")}
+    ${renderTable(series, prices)}
+  `;
+  host.querySelectorAll(".bar").forEach(g => {
+    const pick = () => { state.focusYear = Number(g.dataset.year); render(); };
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+    });
+  });
+  bindDetails(host);
+}
+
+function renderTable(series, prices) {
+  const rows = series.map(s => {
+    const cls = [s.year > LAST_ACTUAL_YEAR ? "est" : "", s.year === state.focusYear ? "on" : ""].filter(Boolean).join(" ");
+    const c = s.comprehensive;
+    return `<tr class="${cls}"><th scope="row">${s.year}${s.year > LAST_ACTUAL_YEAR ? " *" : ""}</th>
+      <td class="num">${eok(prices[s.year])}</td>
+      <td class="num">약 ${nf.format(s.propertyTaxTotal)}원</td>
+      <td class="num">${c.status === "notTaxable" ? "—" : "약 " + nf.format(c.totalTax) + "원"}</td>
+      <td class="num">약 ${nf.format(s.holdingTaxTotal)}원</td></tr>`;
+  }).join("");
+  return `<details data-keep="table"><summary>연도별 표 보기</summary><div class="tablewrap">
+    <table><thead><tr><th scope="col">연도</th><th scope="col">공시가격</th>
+      <th scope="col">재산세</th><th scope="col">종부세</th><th scope="col">합계</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="hint">* 추정 공시가격 기준 · 단위 원</p></details>`;
+}
+
+function renderNotes() {
+  document.getElementById("notelist").innerHTML = [
+    `<strong>2025·2026년은 고시된 공시가격</strong>, <strong>2027년부터는 매년 ${Math.round(GROWTH * 100)}%씩 오른다고 가정</strong>한 추정치입니다.`,
+    `2027년 이후는 <strong>2026년 세제개편안(정부안)</strong> 기준으로한 추정치 입니다.`,
+    `종부세는 세대 합산 과세지만 <strong>선택한 이 집 하나만</strong> 계산합니다.`,
+    `합산배제, 상속주택·일시적 2주택 특례, 토지분 종부세는 계산하지 않아 해당하면 실제보다 높게 나올 수 있습니다.`,
+    `참고용 예측값이며 <strong>실제 고지세액과 다를 수 있습니다.</strong>`,
+  ].map(t => `<li>${t}</li>`).join("");
+}
+
+/* ---------- 하단 버튼 ---------- */
+function renderBottom() {
+  const host = document.getElementById("bottombar");
+  host.textContent = "";
+  const mk = (label, cls, fn, disabled) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn" + (cls ? " " + cls : ""); b.textContent = label;
+    if (disabled) b.disabled = true; else b.addEventListener("click", fn);
+    return b;
+  };
+  if (state.screen === "unit") {
+    host.appendChild(mk(state.ho ? `${state.dong}동 ${state.ho}호로 계속하기` : "세대를 선택해 주세요",
+      "", () => goto("cond"), !state.ho));
+  } else if (state.screen === "cond") {
+    host.appendChild(mk("계산하기", "", () => goto("result")));
+  } else {
+    const rowEl = document.createElement("div");
+    rowEl.className = "btnrow";
+    rowEl.appendChild(mk("세대 변경", "ghost", () => goto("unit", true)));
+    rowEl.appendChild(mk("조건 수정", "", () => goto("cond", true)));
+    host.appendChild(rowEl);
+  }
+}
+
+/* ---------- 렌더 ---------- */
+function render() {
+  if (state.screen === "unit") renderUnitScreen();
+  if (state.screen === "cond") renderCondScreen();
+  if (state.screen === "result") {
+    const row = currentRow();
+    if (row) {
+      const prices = projectPrices(row);
+      const series = TaxEngine.calcSeries(prices, state);
+      renderResult(series);
+      renderForecast(series);
+      renderTrend(series, prices);
+    }
+  }
+  renderBottom();
+}
+
+/* ---------- 초기화 ---------- */
+function init() {
+  document.getElementById("back").addEventListener("click", () => {
+    const i = SCREENS.indexOf(state.screen);
+    if (i > 0) goto(SCREENS[i - 1], true);
+  });
+  renderNotes();
+  render();
+
+  let t = null, lastW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    clearTimeout(t);
+    t = setTimeout(render, 150);
+  });
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
