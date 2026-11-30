@@ -1,0 +1,24 @@
+{
+  "aptName": "방배현대홈타운2차아파트",
+  "pageTitle": "방배현대홈타운2차아파트 전용 보유세 계산기",
+  "contact": {
+    "lead": "보유세와 팔 때 세금, 실거래 시세까지<br>한 번에 보고 싶다면",
+    "buttons": [
+      {
+        "kind": "kakao",
+        "label": "💬 카톡 매도 상담",
+        "sub": "매도 리포트 무료",
+        "href": "https://pf.kakao.com/_jRxaWX/chat",
+        "newTab": true
+      },
+      {
+        "kind": "phone",
+        "label": "📞 전화 상담 010-8697-9681",
+        "sub": "",
+        "href": "tel:010-8697-9681",
+        "newTab": false
+      }
+    ]
+  },
+  "extraNotes": []
+}

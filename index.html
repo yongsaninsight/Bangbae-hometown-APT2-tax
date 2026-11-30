@@ -208,6 +208,11 @@ p.sect { margin: 24px 0 10px; }
 /* 조건 세그먼트 */
 .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.assume { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+          background: var(--blue-weak); color: var(--blue-dd); font-size: 12px; font-weight: 700; vertical-align: 1px; }
+.growth { margin: 0 0 12px; }
+.growth .sect { margin-bottom: 6px; }
 .seg button {
   min-block-size: 48px; padding: 6px 2px; cursor: pointer;
   border: 1px solid var(--line); border-radius: var(--r); background: var(--card);
@@ -319,13 +324,17 @@ details[open] summary::after { content: "˄"; }
 .contact { margin-top: 24px; background: var(--fg); border-radius: var(--r-lg); padding: 22px 18px; text-align: center; }
 .contact p.l { font-size: 15px; font-weight: 600; color: #fff; line-height: 1.6; }
 .cta {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  min-block-size: 56px; margin-top: 16px; padding: 0 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-block-size: 58px; margin-top: 12px; padding: 8px 16px;
   background: var(--blue); color: #fff; text-decoration: none;
-  border-radius: var(--r); font-size: 18px; font-weight: 700;
+  border-radius: var(--r); font-size: 17px; font-weight: 700; line-height: 1.3;
 }
+.contact .cta:first-of-type { margin-top: 16px; }
+.cta small { font-size: 12.5px; font-weight: 600; opacity: .85; }
 .cta:hover { background: var(--blue-d); }
 .cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cta.kakao { background: #FEE500; color: #191919; }
+.cta.kakao:hover { background: #F2D900; }
 
 /* 주의 */
 .notes { margin-top: 24px; font-size: 11.5px; color: var(--fg-3); }
@@ -357,7 +366,7 @@ details[open] summary::after { content: "˄"; }
 
   <main class="screens">
     <section class="screen on" id="s-unit" aria-labelledby="apptitle">
-      <p class="lead">방배현대홈타운2차아파트<br>내 집을 선택해 주세요</p>
+      <p class="lead"><span id="lead-apt">방배현대홈타운2차아파트</span><br>내 집을 선택해 주세요</p>
       <p class="lead-sub" id="unit-sub">동과 호수를 선택해 주세요.</p>
       <div id="unit-body"></div>
     </section>
@@ -374,19 +383,14 @@ details[open] summary::after { content: "˄"; }
     <!-- 3. 결과 -->
     <section class="screen" id="s-result">
       <div id="result" aria-live="polite"></div>
-      <p class="sect">앞으로 얼마나 오르나</p>
+      <p class="sect">앞으로 얼마나 오르나 <span class="assume" id="assume-label"></span></p>
+      <fieldset class="growth"><legend class="sect">공시가격 상승률 가정 (2027년부터 매년)</legend>
+        <div class="seg three" id="seg-growth"></div></fieldset>
       <div id="forecast"></div>
       <div id="trend"></div>
 
-      <section class="contact">
-        <p class="l">추가 문의사항이나 자세한 상담은<br>아래로 문의주세요.</p>
-        <a class="cta" href="tel:010-8697-9681">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
-          </svg><span>궁금한 거 바로 물어보기</span>
-        </a>
-      </section>
+      <!-- 상담 버튼: 내용은 스크립트의 SITE.contact에서 채움 -->
+      <section class="contact" id="contact"></section>
 
       <section class="notes">
         <h2>유의사항</h2>
@@ -401,9 +405,86 @@ details[open] summary::after { content: "˄"; }
 <script>
 "use strict";
 
+/* ======================================================================
+ * SITE — 단지별 설정 (다른 단지 버전은 이 블록 + APT_DATA만 바꾸면 됨)
+ *  - <head>의 <title>·description도 같은 단지명으로 맞춰 주세요 (링크 미리보기용).
+ *  - 실명·상호는 넣지 않습니다.
+ * ====================================================================== */
+const SITE = {
+  aptName: "방배현대홈타운2차아파트",
+  pageTitle: "방배현대홈타운2차아파트 전용 보유세 계산기",
+  contact: {
+    lead: "보유세와 팔 때 세금, 실거래 시세까지<br>한 번에 보고 싶다면",
+    buttons: [
+      { kind: "kakao", label: "💬 카톡 매도 상담", sub: "매도 리포트 무료",
+        href: "https://pf.kakao.com/_jRxaWX/chat", newTab: true },
+      { kind: "phone", label: "📞 전화 상담 010-8697-9681", sub: "",
+        href: "tel:010-8697-9681", newTab: false },
+    ],
+  },
+  extraNotes: [],   // 단지별 추가 유의사항 (HTML 문장 목록)
+};
+
 /* === APT_DATA:BEGIN (auto-generated) === */
     const APT_DATA = {"apt":"방배현대홈타운2차아파트","updated":"2026-08-24 15:58:42","years":[2025,2026],"dongs":["201","202","203","204","205","206"],"areas":[59.86,84.94,114.74,147.26],"unit":1000000,"rows":[[0,101,1,3,1628,1829],[0,102,1,3,1628,1829],[0,103,1,0,944,1158],[0,104,1,0,944,1158],[0,201,2,3,1680,1887],[0,202,2,3,1680,1887],[0,203,2,0,992,1202],[0,204,2,0,992,1202],[0,301,3,3,1680,1887],[0,302,3,3,1680,1887],[0,303,3,0,992,1202],[0,304,3,0,992,1202],[0,401,4,3,1743,1959],[0,402,4,3,1743,1959],[0,403,4,0,1029,1246],[0,404,4,0,1029,1246],[0,501,5,3,1743,1959],[0,502,5,3,1743,1959],[0,503,5,0,1029,1246],[0,504,5,0,1029,1246],[0,601,6,3,1743,1959],[0,602,6,3,1743,1959],[0,603,6,0,1029,1246],[0,604,6,0,1029,1246],[0,701,7,3,1784,2005],[0,702,7,3,1784,2005],[0,703,7,0,1054,1277],[0,704,7,0,1054,1277],[0,801,8,3,1784,2005],[0,802,8,3,1784,2005],[0,803,8,0,1054,1277],[0,804,8,0,1054,1277],[0,901,9,3,1824,2050],[0,902,9,3,1824,2050],[0,903,9,0,1077,1305],[0,904,9,0,1077,1305],[0,1001,10,3,1824,2050],[0,1002,10,3,1824,2050],[0,1003,10,0,1077,1305],[0,1004,10,0,1077,1305],[0,1101,11,3,1858,2088],[0,1102,11,3,1858,2088],[0,1103,11,0,1097,1329],[0,1104,11,0,1097,1329],[0,1201,12,3,1858,2088],[0,1202,12,3,1858,2088],[0,1203,12,0,1097,1329],[0,1204,12,0,1097,1329],[0,1301,13,3,1858,2088],[0,1302,13,3,1858,2088],[0,1303,13,0,1097,1329],[0,1304,13,0,1097,1329],[0,1401,14,3,1858,2088],[0,1402,14,3,1858,2088],[0,1403,14,0,1097,1329],[0,1404,14,0,1077,1305],[0,1501,15,3,1858,2088],[0,1502,15,3,1858,2088],[0,1503,15,0,1097,1329],[0,1504,15,0,1054,1277],[0,1601,16,3,1858,2088],[0,1602,16,3,1858,2088],[0,1603,16,0,1097,1329],[0,1701,17,3,1858,2088],[0,1702,17,3,1858,2088],[0,1703,17,0,1077,1305],[0,1801,18,3,1858,2088],[0,1802,18,3,1858,2088],[0,1803,18,0,1054,1277],[0,1901,19,3,1824,2050],[0,1902,19,3,1824,2050],[0,2001,20,3,1784,2005],[0,2002,20,3,1784,2005],[1,301,3,2,1485,1624],[1,302,3,2,1485,1624],[1,401,4,2,1545,1737],[1,402,4,2,1545,1737],[1,501,5,2,1545,1737],[1,502,5,2,1545,1737],[1,601,6,2,1545,1737],[1,602,6,2,1545,1737],[1,701,7,2,1584,1781],[1,702,7,2,1584,1781],[1,801,8,2,1584,1781],[1,802,8,2,1584,1781],[1,901,9,2,1622,1823],[1,902,9,2,1622,1823],[1,1001,10,2,1622,1823],[1,1002,10,2,1622,1823],[1,1101,11,2,1653,1859],[1,1102,11,2,1653,1859],[1,1201,12,2,1653,1859],[1,1202,12,2,1653,1859],[1,1301,13,2,1653,1859],[1,1302,13,2,1653,1859],[1,1401,14,2,1653,1859],[1,1402,14,2,1653,1859],[1,1501,15,2,1653,1859],[1,1502,15,2,1653,1859],[1,1601,16,2,1653,1859],[1,1602,16,2,1653,1859],[1,1701,17,2,1653,1859],[1,1702,17,2,1653,1859],[1,1801,18,2,1653,1859],[1,1802,18,2,1653,1859],[1,1901,19,2,1622,1823],[1,1902,19,2,1622,1823],[1,2001,20,2,1584,1781],[1,2002,20,2,1584,1781],[2,101,1,3,1628,1829],[2,102,1,3,1628,1829],[2,201,2,3,1680,1887],[2,202,2,3,1680,1887],[2,301,3,3,1680,1887],[2,302,3,3,1680,1887],[2,401,4,3,1743,1959],[2,402,4,3,1743,1959],[2,501,5,3,1743,1959],[2,502,5,3,1743,1959],[2,601,6,3,1743,1959],[2,602,6,3,1743,1959],[2,701,7,3,1784,2005],[2,702,7,3,1784,2005],[2,801,8,3,1784,2005],[2,802,8,3,1784,2005],[2,901,9,3,1824,2050],[2,902,9,3,1824,2050],[2,1001,10,3,1824,2050],[2,1002,10,3,1824,2050],[2,1101,11,3,1858,2088],[2,1102,11,3,1858,2088],[2,1201,12,3,1858,2088],[2,1202,12,3,1858,2088],[2,1301,13,3,1858,2088],[2,1302,13,3,1858,2088],[2,1401,14,3,1858,2088],[2,1402,14,3,1858,2088],[2,1501,15,3,1858,2088],[2,1502,15,3,1858,2088],[2,1601,16,3,1858,2088],[2,1602,16,3,1858,2088],[2,1701,17,3,1824,2050],[2,1702,17,3,1824,2050],[2,1801,18,3,1784,2005],[2,1802,18,3,1784,2005],[3,101,1,3,1628,1829],[3,102,1,3,1628,1829],[3,103,1,2,1481,1624],[3,104,1,2,1481,1624],[3,201,2,3,1680,1887],[3,202,2,3,1680,1887],[3,203,2,2,1533,1724],[3,204,2,2,1533,1724],[3,301,3,3,1680,1887],[3,302,3,3,1680,1887],[3,303,3,2,1533,1724],[3,304,3,2,1533,1724],[3,401,4,3,1743,1959],[3,402,4,3,1743,1959],[3,403,4,2,1595,1793],[3,404,4,2,1595,1793],[3,501,5,3,1743,1959],[3,502,5,3,1743,1959],[3,503,5,2,1595,1793],[3,504,5,2,1595,1793],[3,601,6,3,1743,1959],[3,602,6,3,1743,1959],[3,603,6,2,1595,1793],[3,604,6,2,1595,1793],[3,701,7,3,1784,2005],[3,702,7,3,1784,2005],[3,703,7,2,1634,1837],[3,704,7,2,1634,1837],[3,801,8,3,1784,2005],[3,802,8,3,1784,2005],[3,803,8,2,1634,1837],[3,804,8,2,1634,1837],[3,901,9,3,1824,2050],[3,902,9,3,1824,2050],[3,903,9,2,1673,1881],[3,904,9,2,1673,1881],[3,1001,10,3,1824,2050],[3,1002,10,3,1824,2050],[3,1003,10,2,1673,1881],[3,1004,10,2,1673,1881],[3,1101,11,3,1858,2088],[3,1102,11,3,1858,2088],[3,1103,11,2,1707,1919],[3,1104,11,2,1707,1919],[3,1201,12,3,1858,2088],[3,1202,12,3,1858,2088],[3,1203,12,2,1707,1919],[3,1204,12,2,1707,1919],[3,1301,13,3,1858,2088],[3,1302,13,3,1858,2088],[3,1303,13,2,1707,1919],[3,1304,13,2,1707,1919],[3,1401,14,3,1858,2088],[3,1402,14,3,1858,2088],[3,1403,14,2,1707,1919],[3,1404,14,2,1707,1919],[3,1501,15,3,1858,2088],[3,1502,15,3,1858,2088],[3,1503,15,2,1707,1919],[3,1504,15,2,1673,1881],[3,1601,16,3,1858,2088],[3,1602,16,3,1858,2088],[3,1603,16,2,1673,1881],[3,1604,16,2,1634,1837],[3,1701,17,3,1824,2050],[3,1702,17,3,1824,2050],[3,1703,17,2,1634,1837],[3,1801,18,3,1784,2005],[3,1802,18,3,1784,2005],[4,101,1,1,1238,1465],[4,104,1,1,1238,1465],[4,201,2,1,1283,1519],[4,204,2,1,1283,1519],[4,301,3,1,1283,1519],[4,302,3,1,1283,1519],[4,303,3,1,1283,1519],[4,304,3,1,1283,1519],[4,401,4,1,1339,1585],[4,402,4,1,1339,1585],[4,403,4,1,1339,1585],[4,404,4,1,1339,1585],[4,501,5,1,1339,1585],[4,502,5,1,1339,1585],[4,503,5,1,1339,1585],[4,504,5,1,1339,1585],[4,601,6,1,1339,1585],[4,602,6,1,1339,1585],[4,603,6,1,1339,1585],[4,604,6,1,1339,1585],[4,701,7,1,1373,1625],[4,702,7,1,1373,1625],[4,703,7,1,1373,1625],[4,704,7,1,1373,1625],[4,801,8,1,1373,1625],[4,802,8,1,1373,1625],[4,803,8,1,1373,1625],[4,804,8,1,1373,1625],[4,901,9,1,1462,1730],[4,902,9,1,1462,1730],[4,903,9,1,1462,1730],[4,904,9,1,1462,1730],[4,1001,10,1,1462,1730],[4,1002,10,1,1462,1730],[4,1003,10,1,1462,1730],[4,1004,10,1,1462,1730],[4,1101,11,1,1492,1765],[4,1102,11,1,1492,1765],[4,1103,11,1,1492,1765],[4,1104,11,1,1492,1765],[4,1201,12,1,1492,1765],[4,1202,12,1,1492,1765],[4,1203,12,1,1492,1765],[4,1204,12,1,1492,1765],[4,1301,13,1,1492,1765],[4,1302,13,1,1492,1765],[4,1303,13,1,1492,1765],[4,1304,13,1,1492,1765],[4,1401,14,1,1492,1765],[4,1402,14,1,1492,1765],[4,1403,14,1,1492,1765],[4,1404,14,1,1492,1765],[4,1501,15,1,1462,1730],[4,1502,15,1,1462,1730],[4,1503,15,1,1462,1730],[4,1504,15,1,1462,1730],[4,1601,16,1,1373,1625],[4,1602,16,1,1373,1625],[4,1603,16,1,1373,1625],[4,1604,16,1,1373,1625],[5,101,1,1,1257,1488],[5,102,1,1,1257,1488],[5,103,1,1,1257,1488],[5,104,1,1,1257,1488],[5,105,1,1,1238,1465],[5,106,1,0,944,1158],[5,201,2,1,1304,1543],[5,202,2,1,1304,1543],[5,203,2,1,1304,1543],[5,204,2,1,1304,1543],[5,205,2,1,1283,1519],[5,206,2,0,992,1202],[5,301,3,1,1311,1551],[5,302,3,1,1311,1551],[5,303,3,1,1311,1551],[5,304,3,1,1311,1551],[5,305,3,1,1283,1519],[5,306,3,0,992,1202],[5,401,4,1,1380,1633],[5,402,4,1,1380,1633],[5,403,4,1,1380,1633],[5,404,4,1,1380,1633],[5,405,4,1,1339,1585],[5,406,4,0,1029,1246],[5,501,5,1,1380,1633],[5,502,5,1,1380,1633],[5,503,5,1,1380,1633],[5,504,5,1,1380,1633],[5,505,5,1,1339,1585],[5,506,5,0,1029,1246],[5,601,6,1,1380,1633],[5,602,6,1,1380,1633],[5,603,6,1,1380,1633],[5,604,6,1,1380,1633],[5,605,6,1,1339,1585],[5,606,6,0,1029,1246],[5,701,7,1,1471,1741],[5,702,7,1,1471,1741],[5,703,7,1,1471,1741],[5,704,7,1,1471,1741],[5,705,7,1,1373,1625],[5,706,7,0,1054,1277],[5,801,8,1,1471,1741],[5,802,8,1,1471,1741],[5,803,8,1,1471,1741],[5,804,8,1,1471,1741],[5,805,8,1,1373,1625],[5,806,8,0,1054,1277],[5,901,9,1,1507,1783],[5,902,9,1,1507,1783],[5,903,9,1,1507,1783],[5,904,9,1,1507,1783],[5,905,9,1,1462,1730],[5,906,9,0,1077,1305],[5,1001,10,1,1507,1783],[5,1002,10,1,1507,1783],[5,1003,10,1,1507,1783],[5,1004,10,1,1507,1783],[5,1005,10,1,1462,1730],[5,1006,10,0,1077,1305],[5,1101,11,1,1540,1822],[5,1102,11,1,1540,1822],[5,1103,11,1,1540,1822],[5,1104,11,1,1540,1822],[5,1105,11,1,1492,1765],[5,1106,11,0,1097,1329],[5,1201,12,1,1540,1822],[5,1202,12,1,1540,1822],[5,1203,12,1,1540,1822],[5,1204,12,1,1540,1822],[5,1205,12,1,1492,1765],[5,1206,12,0,1097,1329],[5,1301,13,1,1540,1822],[5,1302,13,1,1540,1822],[5,1303,13,1,1540,1822],[5,1304,13,1,1540,1822],[5,1305,13,1,1492,1765],[5,1306,13,0,1077,1305],[5,1401,14,1,1540,1822],[5,1402,14,1,1540,1822],[5,1403,14,1,1540,1822],[5,1404,14,1,1540,1822],[5,1405,14,1,1492,1765],[5,1406,14,0,1054,1277],[5,1501,15,1,1540,1822],[5,1502,15,1,1540,1822],[5,1503,15,1,1540,1822],[5,1504,15,1,1540,1822],[5,1505,15,1,1462,1730],[5,1601,16,1,1540,1822],[5,1602,16,1,1540,1822],[5,1603,16,1,1540,1822],[5,1604,16,1,1540,1822],[5,1605,16,1,1373,1625],[5,1701,17,1,1540,1822],[5,1702,17,1,1540,1822],[5,1703,17,1,1540,1822],[5,1704,17,1,1540,1822],[5,1801,18,1,1540,1822],[5,1802,18,1,1540,1822],[5,1803,18,1,1540,1822],[5,1804,18,1,1540,1822],[5,1901,19,1,1507,1783],[5,1902,19,1,1507,1783],[5,1903,19,1,1507,1783],[5,1904,19,1,1507,1783],[5,2001,20,1,1471,1741],[5,2002,20,1,1471,1741],[5,2003,20,1,1471,1741],[5,2004,20,1,1471,1741]]};
     /* === APT_DATA:END === */
+
+/* ======================================================================
+ * TAX_RULES — 2027년 이후 종합부동산세 규칙 (세법이 바뀌면 여기만 고치면 됨)
+ * ----------------------------------------------------------------------
+ * 지금 기준: 2026 정부안 (2026-09-01 국무회의 확정, 국회 심의 중)
+ *  - 바탕: 재정경제부 「2026년 세제개편안」 상세본 (2026-08-03) pp.60-65
+ *  - 9/1 정부안에서 바뀐 것 (원안 → 정부안):
+ *      · 1세대1주택 비거주 기본공제   9억 → 12억 (현행 유지)
+ *      · 부부 공동명의 비거주 공제    각 4억 → 각 6억
+ *      · 세부담상한                  200% → 150% (현행 유지)
+ * 국회 통과 후에는 label·asOf와 바뀐 숫자만 고치면 된다.
+ * 금액 단위: 원 / 세율·비율: 소수 (0.013 = 1.3%)
+ * ====================================================================== */
+const TAX_RULES = {
+  label: "2026 정부안(2026-09-01, 국회 심의 중)",
+  asOf: "2026-09-01",
+  status: "국회 심의 중",
+
+  /* 과세표준 상한 금액과 세율 [구간 상한, 세율] — 누진공제는 자동 계산 */
+  brackets: {
+    y2027_upToTwoHomes: [[3e8, .005], [6e8, .007], [12e8, .013], [25e8, .015], [50e8, .020], [94e8, .027], [Infinity, .035]],
+    y2027_threePlus:    [[3e8, .005], [6e8, .007], [12e8, .013], [25e8, .020], [50e8, .030], [94e8, .040], [Infinity, .050]],
+    y2028_unified:      [[3e8, .005], [6e8, .007], [12e8, .013], [25e8, .020], [50e8, .030], [94e8, .040], [Infinity, .050]],
+  },
+
+  y2027: {
+    oneHouseThreshold: 14e8,                       // 1세대1주택 과세기준 (공시가격)
+    multiHouseThreshold: 9e8,
+    deduction: { residing: 14e8, nonResiding: 12e8 },          // 정부안: 비거주 12억 유지
+    jointPerPerson: { residing: 9e8, nonResiding: 6e8 },       // 부부 공동명의 (참고값, 화면은 단독명의만 계산)
+    multiHouse: { base: 4e8, residentShareMax: 5e8 },          // 4억 + 5억 × 거주주택 비중
+    fmv: { oneHouse: .70, standard: .70, threePlusOrAdjusted: .70 },
+    bracketsKey: "byHomeCount",
+    credit: { age: [[60, .20], [65, .30], [70, .40]],
+              holding: [[5, .10], [10, .20], [15, .25]],         // 보유공제 (거주공제의 1/2)
+              residence: [[5, .20], [10, .40], [15, .50]],
+              combine: "maximum",                                 // 보유·거주 중 높은 쪽
+              maxRate: .80, amountCap: 8e6 },                     // 합계 80%, 800만원
+    burdenCap: { rate: 1.5 },                                     // 정부안: 150% 유지
+  },
+
+  y2028: {
+    oneHouseThreshold: 14e8,
+    multiHouseThreshold: 9e8,
+    deduction: { residing: 14e8, nonResiding: 12e8 },
+    jointPerPerson: { residing: 9e8, nonResiding: 6e8 },
+    multiHouse: { base: 4e8, residentShareMax: 5e8 },
+    fmv: { oneHouse: .70, standard: .70, threePlusOrAdjusted: .80 },   // 3주택↑·조정대상지역 80%
+    bracketsKey: "unified",
+    credit: { age: [[60, .20], [65, .30], [70, .40]],
+              holding: [],
+              residence: [[5, .20], [10, .40], [15, .50]],
+              combine: "residence",                               // 거주공제만
+              maxRate: .80, amountCap: 6e6 },                     // 600만원
+    burdenCap: { rate: 1.5 },
+  },
+};
 
 const TaxEngine = (() => {
   const INF = Infinity, I = 10000;
@@ -434,27 +515,16 @@ const TaxEngine = (() => {
                 [5e9,150,11e6],[94e8,200,36e6],[INF,270,1018e5]]);
   const ge = B([[3e8,50,0],[6e8,70,6e5],[12e8,100,24e5],[25e8,200,144e5],
                 [5e9,300,394e5],[94e8,400,894e5],[INF,500,1834e5]]);
-  const _e = B([[3e8,50,0],[6e8,70,6e5],[12e8,130,42e5],[25e8,150,66e5],
-                [5e9,200,191e5],[94e8,270,541e5],[INF,350,1293e5]]);
-  const ve = B([[3e8,50,0],[6e8,70,6e5],[12e8,130,42e5],[25e8,200,126e5],
-                [5e9,300,376e5],[94e8,400,876e5],[INF,500,1816e5]]);
-
+  /* 2025·2026 (현행법) — 2027년 이후는 위 TAX_RULES 참고 */
   const Se = [{ min: 60, rate: 2000 / I }, { min: 65, rate: 3000 / I }, { min: 70, rate: 4000 / I }];
   const Ce = [{ min: 5, rate: 2000 / I }, { min: 10, rate: 4000 / I }, { min: 15, rate: 5000 / I }];
-  const we = [{ min: 5, rate: 1000 / I }, { min: 10, rate: 2000 / I }, { min: 15, rate: 2500 / I }];
-  const Te = [{ min: 5, rate: 2000 / I }, { min: 10, rate: 4000 / I }, { min: 15, rate: 5000 / I }];
   const De = 8000 / I;
 
   const ke = { ageRates: Se, holdingPeriodRates: Ce, residencePeriodRates: [],
                periodCreditKind: "holding", maximumRate: De, amountCap: null };
-  const Ae = { ageRates: Se, holdingPeriodRates: we, residencePeriodRates: Te,
-               periodCreditKind: "maximum", maximumRate: De, amountCap: 8e6 };
-  const je = { ageRates: Se, holdingPeriodRates: we, residencePeriodRates: Te,
-               periodCreditKind: "residence", maximumRate: De, amountCap: 6e6 };
 
   const ye = { elevatedHomeCountMinimum: 3, ruralSpecialTaxRate: 2000 / I };
-  const be = { rate: 15000 / I, priorComprehensiveTaxKind: "calculated" };
-  const xe = { rate: 20000 / I, priorComprehensiveTaxKind: "final" };
+  const be = { rate: 15000 / I, priorComprehensiveTaxKind: "calculated" };   // 세부담상한 150%
 
   const CT_2026 = { ...ye,
     taxableThresholds: { oneHouse: 12e8, multiHouse: 9e8 },
@@ -466,25 +536,37 @@ const TaxEngine = (() => {
     brackets: { kind: "byHomeCount", upToTwoHomes: he, threeOrMoreHomes: ge },
     taxCredit: ke, taxBurdenCap: be };
 
-  const CT_2027 = { ...ye,
-    taxableThresholds: { oneHouse: 14e8, multiHouse: 9e8 },
-    basicDeductions: { oneHouse: { residing: 14e8, nonResiding: 9e8 },
-                       multiHouse: { kind: "residentShare", base: 4e8, residentHomeShareMaximum: 5e8 } },
-    fairMarketValueRatios: { oneHouse: 7000 / I,
-                             multiHouse: { standard: 7000 / I, threeOrMoreOrAdjusted: 7000 / I } },
+  /* ---- 2027년 이후: TAX_RULES에서 만든다 ---- */
+  // [구간 상한, 세율] → { upTo, rate, pd(누진공제) }
+  const fromTable = rows => {
+    let prevUp = 0, prevTax = 0;
+    return rows.map(([upTo, rate]) => {
+      const pd = R(prevUp * rate - prevTax);
+      if (upTo !== INF) prevTax += (upTo - prevUp) * rate;
+      prevUp = upTo;
+      return { upTo, rate, pd };
+    });
+  };
+  const steps = rows => rows.map(([min, rate]) => ({ min, rate }));
+  const ctFromRules = (y, b) => ({ ...ye,
+    taxableThresholds: { oneHouse: y.oneHouseThreshold, multiHouse: y.multiHouseThreshold },
+    basicDeductions: { oneHouse: { residing: y.deduction.residing, nonResiding: y.deduction.nonResiding },
+                       multiHouse: { kind: "residentShare", base: y.multiHouse.base,
+                                     residentHomeShareMaximum: y.multiHouse.residentShareMax } },
+    fairMarketValueRatios: { oneHouse: y.fmv.oneHouse,
+                             multiHouse: { standard: y.fmv.standard, threeOrMoreOrAdjusted: y.fmv.threePlusOrAdjusted } },
     calculatedTaxMinimum: 0, payableTaxMinimum: null,
-    brackets: { kind: "byHomeCount", upToTwoHomes: _e, threeOrMoreHomes: ve },
-    taxCredit: Ae, taxBurdenCap: xe };
+    brackets: y.bracketsKey === "unified"
+      ? { kind: "unified", brackets: fromTable(b.y2028_unified) }
+      : { kind: "byHomeCount", upToTwoHomes: fromTable(b.y2027_upToTwoHomes), threeOrMoreHomes: fromTable(b.y2027_threePlus) },
+    taxCredit: { ageRates: steps(y.credit.age), holdingPeriodRates: steps(y.credit.holding),
+                 residencePeriodRates: steps(y.credit.residence), periodCreditKind: y.credit.combine,
+                 maximumRate: y.credit.maxRate, amountCap: y.credit.amountCap },
+    // 150%는 현행과 같은 방식(전년 산출세액 기준)으로 계산
+    taxBurdenCap: y.burdenCap.rate === be.rate ? be : { rate: y.burdenCap.rate, priorComprehensiveTaxKind: "final" } });
 
-  const CT_2028 = { ...ye,
-    taxableThresholds: { oneHouse: 14e8, multiHouse: 9e8 },
-    basicDeductions: { oneHouse: { residing: 14e8, nonResiding: 9e8 },
-                       multiHouse: { kind: "residentShare", base: 4e8, residentHomeShareMaximum: 5e8 } },
-    fairMarketValueRatios: { oneHouse: 7000 / I,
-                             multiHouse: { standard: 7000 / I, threeOrMoreOrAdjusted: 8000 / I } },
-    calculatedTaxMinimum: 0, payableTaxMinimum: null,
-    brackets: { kind: "unified", brackets: ve },
-    taxCredit: je, taxBurdenCap: xe };
+  const CT_2027 = ctFromRules(TAX_RULES.y2027, TAX_RULES.brackets);
+  const CT_2028 = ctFromRules(TAX_RULES.y2028, TAX_RULES.brackets);
 
   const YEAR_CONFIG = {
     2025: { year: 2025, propertyTax: PROPERTY, comprehensiveTax: CT_2026 },
@@ -704,7 +786,8 @@ const TaxEngine = (() => {
 const FIRST_YEAR = 2025;
 const LAST_ACTUAL_YEAR = 2026;
 const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
-const GROWTH = 0.15;
+const GROWTH_OPTIONS = [0, 0.05, 0.10];   // 공시가격 연 상승률 선택지
+const GROWTH_DEFAULT = 0.05;
 
 /* ---------- 데이터 인덱스 ---------- */
 const D = APT_DATA;
@@ -719,7 +802,7 @@ const priceOf = (row, year) => row[YI[year]] * D.unit;
 
 function projectPrices(row) {
   const out = { 2025: priceOf(row, 2025), 2026: priceOf(row, 2026) };
-  for (let i = 1; i <= 4; i++) out[2026 + i] = Math.round(out[2026] * Math.pow(1 + GROWTH, i));
+  for (let i = 1; i <= 4; i++) out[2026 + i] = Math.round(out[2026] * Math.pow(1 + state.growth, i));
   return out;
 }
 
@@ -748,6 +831,7 @@ const state = {
   oneHouse: true, ownerAge: 0, holdingYears: 0,
   residing: true, residenceYears: 0,
   adjusted: false,     // 조정대상지역 — 1주택은 영향 없음, 2028년 이후 다주택에서만 갈림
+  growth: GROWTH_DEFAULT,
   focusYear: 2027,
 };
 const openPanels = new Set();
@@ -1179,14 +1263,41 @@ function renderTable(series, prices) {
     <p class="hint">* 추정 공시가격 기준 · 단위 원</p></details>`;
 }
 
+/* ---------- 공시가격 상승률 가정 ---------- */
+const growthPct = () => Math.round(state.growth * 100) + "%";
+function renderGrowth() {
+  document.getElementById("assume-label").textContent = `공시가격 연 ${growthPct()} 상승 가정`;
+  segment(document.getElementById("seg-growth"),
+    GROWTH_OPTIONS.map(g => [Math.round(g * 100) + "%" + (g === GROWTH_DEFAULT ? " (기본)" : ""), g]),
+    v => state.growth === v, v => { state.growth = v; });
+}
+
 function renderNotes() {
   document.getElementById("notelist").innerHTML = [
-    `<strong>2025·2026년은 고시된 공시가격</strong>, <strong>2027년부터는 매년 ${Math.round(GROWTH * 100)}%씩 오른다고 가정</strong>한 추정치입니다.`,
-    `2027년 이후는 <strong>2026년 세제개편안(정부안)</strong> 기준으로한 추정치 입니다.`,
-    `종부세는 세대 합산 과세지만 <strong>선택한 이 집 하나만</strong> 계산합니다.`,
+    `<strong>2025·2026년은 고시된 공시가격</strong>, <strong>2027년부터는 공시가격이 매년 ${growthPct()} 오른다고 가정</strong>한 추정치입니다. 위에서 0%·5%·10% 중 고를 수 있습니다.`,
+    `2027년 이후 종부세는 <strong>${TAX_RULES.label}</strong> 기준입니다. 국회 심의에서 바뀌면 결과도 달라집니다.`,
+    `정부안 기준 1세대 1주택 기본공제는 <strong>실거주 14억 · 비거주 12억</strong>, 세부담상한은 <strong>전년의 150%</strong>입니다.`,
+    `종부세는 세대 합산 과세지만 <strong>선택한 이 집 하나만, 단독 명의로</strong> 계산합니다. 부부 공동명의(정부안: 실거주 각 9억 · 비거주 각 6억 공제)는 반영하지 않습니다.`,
     `합산배제, 상속주택·일시적 2주택 특례, 토지분 종부세는 계산하지 않아 해당하면 실제보다 높게 나올 수 있습니다.`,
+    ...(SITE.extraNotes || []),
     `참고용 예측값이며 <strong>실제 고지세액과 다를 수 있습니다.</strong>`,
   ].map(t => `<li>${t}</li>`).join("");
+}
+
+/* ---------- 단지명·상담 버튼 (SITE 설정) ---------- */
+function renderSite() {
+  document.title = SITE.pageTitle;
+  document.getElementById("lead-apt").textContent = SITE.aptName;
+  const host = document.getElementById("contact");
+  host.innerHTML = `<p class="l">${SITE.contact.lead}</p>`;
+  SITE.contact.buttons.forEach(b => {
+    const a = document.createElement("a");
+    a.className = "cta " + b.kind;
+    a.href = b.href;
+    if (b.newTab) { a.target = "_blank"; a.rel = "noopener"; }
+    a.innerHTML = `<span>${b.label}</span>${b.sub ? `<small>${b.sub}</small>` : ""}`;
+    host.appendChild(a);
+  });
 }
 
 /* ---------- 하단 버튼 ---------- */
@@ -1220,6 +1331,8 @@ function render() {
   if (state.screen === "result") {
     const row = currentRow();
     if (row) {
+      renderGrowth();
+      renderNotes();
       const prices = projectPrices(row);
       const series = TaxEngine.calcSeries(prices, state);
       renderResult(series);
@@ -1236,6 +1349,7 @@ function init() {
     const i = SCREENS.indexOf(state.screen);
     if (i > 0) goto(SCREENS[i - 1], true);
   });
+  renderSite();
   renderNotes();
   render();
 
