@@ -142,6 +142,18 @@ python Bangbae-hometown-APT2-tax\tools\make_complex.py data\<단지명>.json sit
 
 2027년 이후 공시가격은 `GROWTH_OPTIONS`(0%, 5%, 10%) 중 화면에서 고르며, 기본값은 `GROWTH_DEFAULT`(5%)입니다.
 
+### 링크 미리보기 (네이버 블로그·카톡 카드)
+
+- `make_complex.py`가 단지 페이지를 만들 때 `<head>`에 OG 태그(og:title·description·image 등, `<!-- OG:BEGIN -->`~`<!-- OG:END -->`)를 넣고,
+  같은 폴더에 **`og.png`(1200×630)** 를 만듭니다. 그래서 단지를 새로 만들거나 세법 갱신 후 다시 생성해도 그대로 유지됩니다.
+- 제목 "○○ 보유세 계산기", 설명 "○,○○○세대 동·호수별 2026 공시가격 반영. 우리 집 2027 보유세를 30초 만에 확인하세요."
+- og:url·og:image 주소는 `https://yongsaninsight.github.io/<저장소 폴더 이름>/` (출력 폴더 이름이 저장소 이름과 같아야 함)
+- 이미지 디자인(파랑 계열, Noto Sans KR, 오른쪽 아래 "용산 인사이트")은 `make_complex.py`의 `OG_COLORS`, `OG_FONTS`, `OG_BRAND`에서 바꿉니다.
+- 이미지 생성에 Pillow가 필요합니다: `python -m pip install pillow`
+- 매년 공시가격 갱신 시 이미지의 "2026 공시가격 반영·2027 정부안" 문구와 og:description의 연도도 `make_complex.py`에서 같이 바꾸세요.
+- 방배 페이지(이 저장소)에는 아직 OG 태그·이미지가 없습니다.
+- 네이버 블로그는 미리보기를 캐시하므로, 바꾼 뒤 예전 카드가 보이면 링크를 다시 붙여 넣거나 주소 끝에 `?v=2`를 붙이세요.
+
 ### 저작권 표시
 
 - 모든 페이지 하단(세대 선택 화면, 유의사항 아래)에 `COPYRIGHT` 문구가 나옵니다: "© 2026 용산 인사이트. All rights reserved. …"
