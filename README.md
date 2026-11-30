@@ -3,7 +3,8 @@
 방배현대홈타운2차아파트(서울 서초구 방배동 2001) 384세대의 **재산세 + 종합부동산세**를
 동·호수만 골라서 2025~2030년까지 보여 주는 한 장짜리 웹 계산기입니다.
 
-- 공개 주소: https://myline0601-jpg.github.io/Bangbae-hometown-APT2-tax/
+- 공개 주소: https://yongsaninsight.github.io/Bangbae-hometown-APT2-tax/
+  (2026-11-30 조직 yongsaninsight로 이전. 예전 주소 myline0601-jpg.github.io/Bangbae-hometown-APT2-tax/ 는 안내 페이지로 새 주소에 연결)
 - 구조: `index.html` 한 파일 (CSS·JS 모두 인라인, 외부 라이브러리 없음)
 - 배포: GitHub Pages (main 브랜치 루트)
 
@@ -104,6 +105,19 @@ python scripts\cache_complex.py "단지명"
 # 2) tools\site.example.json을 복사해 단지명만 바꾸고, 새 index.html 생성
 python Bangbae-hometown-APT2-tax\tools\make_complex.py data\<단지명>.json site.<단지>.json <새 저장소>\index.html
 ```
+
+주의: 한가람(6필지)·한강맨션(23필지)처럼 **여러 필지에 걸친 단지**는 `cache_complex.py`(필지 1개만 조회)로는 일부만 잡힙니다.
+이촌 단지들은 이촌동 전체(법정동코드 `1117012900`)를 조회한 뒤 단지코드(`aphusCode`)로 골라 만들었습니다.
+결과 JSON은 `Documents\AI\data\`(한가람아파트.json 등), 단지별 설정은 `Documents\AI\yongsaninsight\_sites\`에 있습니다.
+
+| 단지 | 저장소 | 단지코드 |
+|---|---|---|
+| 이촌르엘(현 현대맨숀) | yongsaninsight/ichon-leel-tax | 875 |
+| 한강맨션 | yongsaninsight/hangang-mansion-tax | 874 |
+| 한가람 | yongsaninsight/ichon-hangaram-tax | 872 |
+| 이촌코오롱 | yongsaninsight/ichon-kolon-tax | 861, 50201 |
+| 강촌 | yongsaninsight/ichon-gangchon-tax | 841 |
+| 래미안첼리투스 | yongsaninsight/raemian-chellitus-tax | 20330969 |
 
 `make_complex.py`는 이 저장소의 `index.html`을 틀로 써서 `SITE`, `APT_DATA`, `<title>`, description만 바꿉니다.
 세법 규칙(`TAX_RULES`)과 화면은 모든 단지가 같으므로, 세법이 바뀌면 틀을 고친 뒤 각 단지를 다시 생성하면 됩니다.
