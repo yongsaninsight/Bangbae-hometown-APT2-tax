@@ -99,6 +99,7 @@ PAGES_BASE = "https://yongsaninsight.github.io"   # GitHub Pages 주소 (저장�
 OG_BRAND = "용산 인사이트"                         # 이미지 오른쪽 아래 표시 (실명·상호 금지)
 OG_COLORS = {"bg1": "#0066FF", "bg2": "#00429E", "fg": "#FFFFFF", "sub": "#C9DEFE",
              "pill_bg": "#FFFFFF", "pill_fg": "#0054D1"}   # 계산기 화면의 --blue 계열
+OG_TEXT_WIDTH = 900                                # 글자 영역 폭 (가운데 정렬)
 OG_FONTS = [r"C:\Windows\Fonts\NotoSansKR-VF.ttf", r"C:\Windows\Fonts\malgunbd.ttf"]
 
 
@@ -135,7 +136,7 @@ def _font(size, weight):
 def make_og_image(apt_name, households, out_png):
     """1200×630 미리보기 이미지. Pillow 필요: python -m pip install pillow"""
     from PIL import Image, ImageChops, ImageDraw
-    W, H, M = 1200, 630, 80
+    W, H = 1200, 630
     rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
     c1, c2 = rgb(OG_COLORS["bg1"]), rgb(OG_COLORS["bg2"])
     img = Image.new("RGB", (W, H))
@@ -144,30 +145,51 @@ def make_og_image(apt_name, households, out_png):
     img.paste(Image.composite(Image.new("RGB", (W, H), c2), Image.new("RGB", (W, H), c1), grad))
     d = ImageDraw.Draw(img)
 
-    def fit(text, size, weight, max_w):
-        while size > 30:
-            f = _font(size, weight)
-            if d.textlength(text, font=f) <= max_w:
-                return f
-            size -= 4
-        return _font(size, weight)
+    TW = OG_TEXT_WIDTH                                  # 글자는 가운데 이 폭 안에만 (블로그 카드가 양옆을 자름)
+    cx = W / 2
 
-    # 큰 글씨: 1줄 단지명, 2줄 "보유세 계산기"
-    f1 = fit(apt_name, 96, 800, W - 2 * M)
-    d.text((M, 92), apt_name, font=f1, fill=OG_COLORS["fg"])
-    d.text((M, 92 + f1.size + 22), "보유세 계산기", font=_font(96, 800), fill=OG_COLORS["fg"])
+    def width(text, f):
+        return d.textlength(text, font=f)
+
+    def split2(text):
+        """두 줄로 나누기: '(' 앞 → 가운데에 가까운 띄어쓰기 → 글자 수 절반."""
+        if "(" in text and text.index("(") > 0:
+            i = text.index("(")
+            return [text[:i].strip(), text[i:].strip()]
+        sp = [i for i, ch in enumerate(text) if ch == " "]
+        i = min(sp, key=lambda k: abs(k - len(text) / 2)) if sp else len(text) // 2
+        return [text[:i].strip(), text[i:].strip()]
+
+    # 큰 글씨: 단지명 (길면 96→72px로 줄이고, 그래도 넘치면 두 줄) + "보유세 계산기"
+    lines, size = [apt_name], 96
+    while size > 72 and width(apt_name, _font(size, 800)) > TW:
+        size -= 4
+    if width(apt_name, _font(size, 800)) > TW:
+        lines, size = split2(apt_name), 88
+        while size > 48 and max(width(t, _font(size, 800)) for t in lines) > TW:
+            size -= 4
+    title_lines = lines + ["보유세 계산기"]
+    f_title = _font(size, 800)
+    line_h = int(size * 1.25)
+
     # 작은 글씨
-    sub = f"{households:,}세대 · 2026 공시가격 반영 · 2027 정부안 기준 예측"
-    d.text((M, 92 + f1.size + 22 + 96 + 40), sub, font=fit(sub, 36, 500, W - 2 * M), fill=OG_COLORS["sub"])
-    # 아래: 알약 모양 버튼
-    fp = _font(38, 700)
-    pill = "동·호수만 고르면 30초"
-    tw = d.textlength(pill, font=fp)
-    x0, y0, ph = M, H - M - 76, 76
-    d.rounded_rectangle((x0, y0, x0 + tw + 64, y0 + ph), radius=ph // 2, fill=OG_COLORS["pill_bg"])
-    d.text((x0 + 32, y0 + ph / 2), pill, font=fp, fill=OG_COLORS["pill_fg"], anchor="lm")
-    # 오른쪽 아래 작게
-    d.text((W - M, y0 + ph / 2), OG_BRAND, font=_font(30, 600), fill=OG_COLORS["sub"], anchor="rm")
+    sub = f"{households:,}세대 · 우리 집 2027 보유세 30초 확인"
+    sub_size = 38
+    while sub_size > 24 and width(sub, _font(sub_size, 500)) > TW:
+        sub_size -= 2
+    f_sub = _font(sub_size, 500)
+
+    # 세로 가운데 정렬 (맨 아래 브랜드 자리는 빼고)
+    brand_y = H - 52
+    gap = 34
+    block_h = line_h * len(title_lines) + gap + sub_size
+    y = (brand_y - 30 - block_h) / 2 + 10
+    for t in title_lines:
+        d.text((cx, y), t, font=f_title, fill=OG_COLORS["fg"], anchor="ma")
+        y += line_h
+    d.text((cx, y + gap), sub, font=f_sub, fill=OG_COLORS["sub"], anchor="ma")
+    # 맨 아래 가운데 작게
+    d.text((cx, brand_y), OG_BRAND, font=_font(34, 600), fill=OG_COLORS["sub"], anchor="mm")
     img.save(out_png, optimize=True)
 
 

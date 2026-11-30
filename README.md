@@ -148,9 +148,11 @@ python Bangbae-hometown-APT2-tax\tools\make_complex.py data\<단지명>.json sit
   같은 폴더에 **`og.png`(1200×630)** 를 만듭니다. 그래서 단지를 새로 만들거나 세법 갱신 후 다시 생성해도 그대로 유지됩니다.
 - 제목 "○○ 보유세 계산기", 설명 "○,○○○세대 동·호수별 2026 공시가격 반영. 우리 집 2027 보유세를 30초 만에 확인하세요."
 - og:url·og:image 주소는 `https://yongsaninsight.github.io/<저장소 폴더 이름>/` (출력 폴더 이름이 저장소 이름과 같아야 함)
-- 이미지 디자인(파랑 계열, Noto Sans KR, 오른쪽 아래 "용산 인사이트")은 `make_complex.py`의 `OG_COLORS`, `OG_FONTS`, `OG_BRAND`에서 바꿉니다.
+- 이미지: 파랑 계열 배경, Noto Sans KR, 모든 글자 가운데 정렬. 글자는 가운데 900px(`OG_TEXT_WIDTH`) 안에만 둡니다 (네이버 블로그 카드가 양옆을 자름).
+  큰 글씨 "○○ 보유세 계산기"(단지명이 길면 72px까지 줄이고, 그래도 넘치면 두 줄), 작은 글씨 "○,○○○세대 · 우리 집 2027 보유세 30초 확인", 맨 아래 가운데 "용산 인사이트".
+  색·글꼴·브랜드 문구는 `make_complex.py`의 `OG_COLORS`, `OG_FONTS`, `OG_BRAND`에서 바꿉니다.
 - 이미지 생성에 Pillow가 필요합니다: `python -m pip install pillow`
-- 매년 공시가격 갱신 시 이미지의 "2026 공시가격 반영·2027 정부안" 문구와 og:description의 연도도 `make_complex.py`에서 같이 바꾸세요.
+- 매년 갱신 시 이미지의 "2027 보유세"와 og:description의 연도("2026 공시가격", "2027 보유세")를 `make_complex.py`에서 같이 바꾸세요.
 - 방배 페이지(이 저장소)에는 아직 OG 태그·이미지가 없습니다.
 - 네이버 블로그는 미리보기를 캐시하므로, 바꾼 뒤 예전 카드가 보이면 링크를 다시 붙여 넣거나 주소 끝에 `?v=2`를 붙이세요.
 
