@@ -342,6 +342,7 @@ details[open] summary::after { content: "˄"; }
 .notes ul { margin: 0; padding-left: 15px; }
 .notes li { margin-bottom: 5px; line-height: 1.6; }
 .notes strong { color: var(--fg-2); font-weight: 700; }
+.copyright { margin: 20px 0 4px; font-size: 11px; color: var(--fg-3); text-align: center; line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -369,6 +370,7 @@ details[open] summary::after { content: "˄"; }
       <p class="lead"><span id="lead-apt">방배현대홈타운2차아파트</span><br>내 집을 선택해 주세요</p>
       <p class="lead-sub" id="unit-sub">동과 호수를 선택해 주세요.</p>
       <div id="unit-body"></div>
+      <p class="copyright" data-copyright></p>
     </section>
 
     <section class="screen" id="s-cond">
@@ -395,6 +397,7 @@ details[open] summary::after { content: "˄"; }
       <section class="notes">
         <h2>유의사항</h2>
         <ul id="notelist"></ul>
+        <p class="copyright" data-copyright></p>
       </section>
     </section>
   </main>
@@ -404,6 +407,9 @@ details[open] summary::after { content: "˄"; }
 
 <script>
 "use strict";
+
+/* 저작권 표시 — 모든 단지 공통 (make_complex.py로 만들어도 그대로 유지됨) */
+const COPYRIGHT = "© 2026 용산 인사이트. All rights reserved. 계산기 코드와 화면의 무단 복제·재배포를 금합니다.";
 
 /* ======================================================================
  * SITE — 단지별 설정 (다른 단지 버전은 이 블록 + APT_DATA만 바꾸면 됨)
@@ -1287,6 +1293,7 @@ function renderNotes() {
 /* ---------- 단지명·상담 버튼 (SITE 설정) ---------- */
 function renderSite() {
   document.title = SITE.pageTitle;
+  document.querySelectorAll("[data-copyright]").forEach(el => { el.textContent = COPYRIGHT; });
   document.getElementById("lead-apt").textContent = SITE.aptName;
   const host = document.getElementById("contact");
   host.innerHTML = `<p class="l">${SITE.contact.lead}</p>`;

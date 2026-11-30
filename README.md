@@ -142,6 +142,12 @@ python Bangbae-hometown-APT2-tax\tools\make_complex.py data\<단지명>.json sit
 
 2027년 이후 공시가격은 `GROWTH_OPTIONS`(0%, 5%, 10%) 중 화면에서 고르며, 기본값은 `GROWTH_DEFAULT`(5%)입니다.
 
+### 저작권 표시
+
+- 모든 페이지 하단(세대 선택 화면, 유의사항 아래)에 `COPYRIGHT` 문구가 나옵니다: "© 2026 용산 인사이트. All rights reserved. …"
+- 문구는 `index.html`의 `COPYRIGHT` 한 줄에서 바꾸며, `make_complex.py`로 만든 모든 단지에 그대로 들어갑니다.
+- 각 저장소에는 같은 내용의 `LICENSE` 파일이 있습니다 (복제·재배포 금지, 페이지 이용·주소 공유는 허용).
+
 ### 검증 세대
 
 - 206동 1203호 (84.94㎡, 2025 15.40억 → 2026 18.22억)
