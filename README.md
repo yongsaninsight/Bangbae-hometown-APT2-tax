@@ -118,6 +118,22 @@ python Bangbae-hometown-APT2-tax\tools\make_complex.py data\<단지명>.json sit
 | 이촌코오롱 | yongsaninsight/ichon-kolon-tax | 861, 50201 |
 | 강촌 | yongsaninsight/ichon-gangchon-tax | 841 |
 | 래미안첼리투스 | yongsaninsight/raemian-chellitus-tax | 20330969 |
+| 이촌대림 | yongsaninsight/ichon-daelim-tax | 844 |
+| 이촌동부센트레빌 | yongsaninsight/ichon-dongbu-centreville-tax | 846 |
+| 이촌동아그린 | yongsaninsight/ichon-donga-green-tax | 847 |
+| 이촌반도 | yongsaninsight/ichon-bando-tax | 852 |
+| 북한강성원 | yongsaninsight/ichon-bukhangang-tax | 853 |
+| 이촌삼익 | yongsaninsight/ichon-samik-tax | 855 |
+| 이촌왕궁 | yongsaninsight/ichon-wanggung-tax | 859 |
+| 이촌삼성리버스위트 | yongsaninsight/ichon-samsung-riversweet-tax | 877 |
+| 이촌우성 | yongsaninsight/ichon-woosung-tax | 860 |
+| 중산1차시범 | yongsaninsight/ichon-jungsan-sibeom-tax | 866 |
+| 한강대우 | yongsaninsight/ichon-hangang-daewoo-tax | 873 |
+| 현대한강 | yongsaninsight/ichon-hyundai-hangang-tax | 876 |
+| LG한강자이 | yongsaninsight/ichon-lg-hangang-xi-tax | 52913 |
+
+데이터 갱신·재생성 때는 이촌동 전체 조회 결과에서 위 단지코드로 골라 `Documents\AI\data\<단지명>.json`을 다시 만들고,
+`_sites\site.<키>.json`과 함께 `make_complex.py`에 넣으면 됩니다.
 
 `make_complex.py`는 이 저장소의 `index.html`을 틀로 써서 `SITE`, `APT_DATA`, `<title>`, description만 바꿉니다.
 세법 규칙(`TAX_RULES`)과 화면은 모든 단지가 같으므로, 세법이 바뀌면 틀을 고친 뒤 각 단지를 다시 생성하면 됩니다.
