@@ -315,6 +315,9 @@ details[open] summary::after { content: "˄"; }
 .calc dd { margin: 0; text-align: right; font-weight: 600; }
 .calc .sum { border-top: 1px solid var(--line-2); padding-top: 8px; font-weight: 700; color: var(--fg); }
 .calc .minus dd { color: var(--red); }
+.calc .actual { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px dashed var(--line-2); }
+.calc .actual h3 { font-size: 13.5px; color: var(--fg); }
+.calc .actual .hint { margin: -4px 0 10px; font-size: 11.5px; }
 .tag {
   display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: var(--r-pill);
   background: var(--fill); color: var(--fg-3); margin-left: 5px; font-weight: 700;
@@ -438,19 +441,18 @@ const SITE = {
 /* ======================================================================
  * TAX_RULES — 2027년 이후 종합부동산세 규칙 (세법이 바뀌면 여기만 고치면 됨)
  * ----------------------------------------------------------------------
- * 지금 기준: 2026 정부안 (2026-09-01 국무회의 확정, 국회 심의 중)
+ * 지금 기준: 2026-12-02 국회 본회의 통과(대안, 정부안 숫자 그대로)
  *  - 바탕: 재정경제부 「2026년 세제개편안」 상세본 (2026-08-03) pp.60-65
  *  - 9/1 정부안에서 바뀐 것 (원안 → 정부안):
  *      · 1세대1주택 비거주 기본공제   9억 → 12억 (현행 유지)
  *      · 부부 공동명의 비거주 공제    각 4억 → 각 6억
  *      · 세부담상한                  200% → 150% (현행 유지)
- * 국회 통과 후에는 label·asOf와 바뀐 숫자만 고치면 된다.
  * 금액 단위: 원 / 세율·비율: 소수 (0.013 = 1.3%)
  * ====================================================================== */
 const TAX_RULES = {
-  label: "2026 정부안(2026-09-01, 국회 심의 중)",
-  asOf: "2026-09-01",
-  status: "국회 심의 중",
+  label: "2026 개정 세법(2026-12-02 국회 본회의 통과, 2027-01-01 시행)",
+  asOf: "2026-12-02",
+  status: "국회 통과(공포 전)",
 
   /* 과세표준 상한 금액과 세율 [구간 상한, 세율] — 누진공제는 자동 계산 */
   brackets: {
@@ -1071,11 +1073,13 @@ function bindDetails(root) {
   });
 }
 
+/* 맨 위는 2027년(국회 통과안) 예상액, 2026년(올해 고지분)은 비교 기준으로 접어 둔다 */
 function renderResult(series) {
   const host = document.getElementById("result");
   const i = YEARS.indexOf(LAST_ACTUAL_YEAR);
-  const cur = series[i], prev = series[i - 1], c = cur.comprehensive;
+  const cur = series[i + 1], prev = series[i], c = cur.comprehensive;
   const d = cur.holdingTaxTotal - prev.holdingTaxTotal;
+  const pc = prev.comprehensive;
 
   const flags = [];
   if (cur.property.taxableBaseCapApplied)
@@ -1087,11 +1091,12 @@ function renderResult(series) {
 
   host.innerHTML = `
     <div class="hero">
-      <p class="k">2026년 예상 보유세 총액</p>
+      <p class="k">${cur.year}년 예상 보유세 총액 (국회 통과안 기준)</p>
       <p class="v num"><small style="font-size:24px;font-weight:700;margin-right:3px;">약</small>${nf.format(Math.round(cur.holdingTaxTotal / 1e4))}<small>만원</small></p>
       <p class="e num">(${won(cur.holdingTaxTotal)})</p>
-      <p class="badge ${d > 0 ? "up" : "down"} num">${d > 0 ? "▲" : "▼"} 2025년보다 ${manwon(Math.abs(d))}
-        ${d > 0 ? "늘어요" : "줄어요"}</p>
+      <p class="badge ${d > 0 ? "up" : "down"} num">${Math.round(d / 1e4) === 0
+        ? `${prev.year}년(올해 고지분 계산)과 거의 같아요`
+        : `${d > 0 ? "▲" : "▼"} ${prev.year}년(올해 고지분 계산)보다 ${manwon(Math.abs(d))} ${d > 0 ? "늘어요" : "줄어요"}`}</p>
     </div>
     <div class="panel">
       <div class="kv"><span class="k">재산세</span><span class="v num">${manwon(cur.propertyTaxTotal)}</span></div>
@@ -1102,7 +1107,16 @@ function renderResult(series) {
       + `</div>
     </div>
     ${flags.length ? `<p class="note">${flags.join(" · ")}</p>` : ""}
-    ${renderDetail(cur, "calc")}
+    ${renderDetail(prev, "calc", `
+      <div class="actual">
+        <h3>${prev.year}년 보유세 (올해 고지분 계산)</h3>
+        <p class="hint">받으신 고지서와 비교해 보세요. 계산 방식에 따라 조금 다를 수 있어요.</p>
+        <dl>
+          <dt>재산세</dt><dd class="num">${manwon(prev.propertyTaxTotal)}</dd>
+          <dt>종합부동산세</dt><dd class="num">${pc.status === "notTaxable" ? "대상 아님" : manwon(pc.totalTax)}</dd>
+          <dt class="sum">합계</dt><dd class="sum num">${manwon(prev.holdingTaxTotal)}</dd>
+        </dl>
+      </div>`)}
   `;
   bindDetails(host);
 }
@@ -1130,7 +1144,7 @@ function renderForecast(series) {
     b.addEventListener("click", () => { state.focusYear = Number(b.dataset.year); render(); }));
 }
 
-function renderDetail(r, key) {
+function renderDetail(r, key, intro) {
   const p = r.property, c = r.comprehensive;
   const row = (k, v) => `<dt>${k}</dt><dd class="num">${v}</dd>`;
   const L = [];
@@ -1184,7 +1198,7 @@ function renderDetail(r, key) {
   L.push(`</dl><h3>합계</h3><dl>`);
   L.push(`<dt class="sum">${r.year}년 보유세</dt><dd class="sum num">${won(r.holdingTaxTotal)}</dd></dl>`);
 
-  return `<details data-keep="${key}"><summary>${r.year}년 계산 과정 보기</summary><div class="calc">${L.join("")}</div></details>`;
+  return `<details data-keep="${key}"><summary>${r.year}년 계산 과정 보기</summary><div class="calc">${intro || ""}${L.join("")}</div></details>`;
 }
 
 /* ---------- 차트 ---------- */
@@ -1281,9 +1295,12 @@ function renderGrowth() {
 function renderNotes() {
   document.getElementById("notelist").innerHTML = [
     `<strong>2025·2026년은 고시된 공시가격</strong>, <strong>2027년부터는 공시가격이 매년 ${growthPct()} 오른다고 가정</strong>한 추정치입니다. 위에서 0%·5%·10% 중 고를 수 있습니다.`,
-    `2027년 이후 종부세는 <strong>${TAX_RULES.label}</strong> 기준입니다. 국회 심의에서 바뀌면 결과도 달라집니다.`,
-    `정부안 기준 1세대 1주택 기본공제는 <strong>실거주 14억 · 비거주 12억</strong>, 세부담상한은 <strong>전년의 150%</strong>입니다.`,
-    `종부세는 세대 합산 과세지만 <strong>선택한 이 집 하나만, 단독 명의로</strong> 계산합니다. 부부 공동명의(정부안: 실거주 각 9억 · 비거주 각 6억 공제)는 반영하지 않습니다.`,
+    `2027년 이후 종부세는 <strong>${TAX_RULES.label}</strong> 기준입니다. 공포·시행령에 따라 일부 달라질 수 있습니다.`,
+    `개정 세법 기준 1세대 1주택 기본공제는 <strong>실거주 14억 · 비거주 12억</strong>, 세부담상한은 <strong>전년의 150%</strong>입니다.`,
+    `종부세는 세대 합산 과세지만 <strong>선택한 이 집 하나만, 단독 명의로</strong> 계산합니다. 부부 공동명의(개정 세법: 실거주 각 9억 · 비거주 각 6억 공제, 신청 시 국세청이 낮은 세액으로 고지)는 반영하지 않습니다.`,
+    `공정시장가액비율은 시행령 확정 전으로 <strong>정부안 70%</strong>(2028년 3주택 이상·조정대상지역 80%) 기준입니다.`,
+    `1세대 1주택은 거주 여부와 관계없이 <strong>공시가격 14억 원 이하면 종부세 대상이 아닙니다.</strong> 14억 원 초과 시 비거주는 12억 원을 공제합니다.`,
+    `취학·근무·질병 등 부득이한 사유로 비운 기간은 <strong>최장 4년까지 거주로 인정</strong>될 수 있습니다.`,
     `합산배제, 상속주택·일시적 2주택 특례, 토지분 종부세는 계산하지 않아 해당하면 실제보다 높게 나올 수 있습니다.`,
     ...(SITE.extraNotes || []),
     `참고용 예측값이며 <strong>실제 고지세액과 다를 수 있습니다.</strong>`,
