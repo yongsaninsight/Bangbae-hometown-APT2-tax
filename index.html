@@ -88,6 +88,8 @@ legend { padding: 0; display: block; inline-size: 100%; }
 /* 화면 */
 .screens { flex: 1; }
 .screen { display: none; padding: 0 20px calc(var(--bar-h) + 20px); }
+/* 결과 화면: 하단 고정 버튼(아이폰 홈 막대 영역 포함) 높이 + 여유만큼 비워 마지막 줄까지 보이게 */
+#s-result { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 40px); }
 .screen.on { display: block; animation: slideFwd .28s cubic-bezier(.2,0,0,1) both; }
 .screen.on.back { animation-name: slideBack; }
 @keyframes slideFwd { from { opacity: 0; transform: translateX(16px); } }
@@ -425,7 +427,7 @@ const SITE = {
   contact: {
     lead: "보유세와 팔 때 세금, 실거래 시세까지<br>한 번에 보고 싶다면",
     buttons: [
-      { kind: "kakao", label: "💬 카톡 매도 상담", sub: "매도 리포트 무료",
+      { kind: "kakao", label: "💬 카톡 상담", sub: "우리 집 맞춤 리포트 무료",
         href: "https://pf.kakao.com/_jRxaWX/chat", newTab: true },
       { kind: "phone", label: "📞 전화 상담 010-8697-9681", sub: "",
         href: "tel:010-8697-9681", newTab: false },
